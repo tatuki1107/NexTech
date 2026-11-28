@@ -6,7 +6,7 @@ import { useState } from "react";
 import styles from "./participant-extras.module.css";
 
 const questions = [
-  { title: "イベントへの申し込みについて", answer: "イベント詳細を開いて「参加を申し込む」を選択してください。申し込みの状況はマイページで確認できます。", href: "/" , link: "イベントを探す" },
+  { title: "イベントへの申し込みについて", answer: "イベント詳細を開いて「申し込む」を選択してください。申し込みの状況はマイページで確認できます。", href: "/" , link: "イベントを探す" },
   { title: "キャンセル・キャンセル待ち", answer: "マイページで申し込み済みのイベントを確認できます。キャンセル待ちの順番や結果もマイページに表示されます。", href: "/mypage", link: "マイページへ" },
   { title: "アカウント・ログイン", answer: "登録済みのメールアドレスでログインできます。パスワードを忘れた場合は、再設定ページをご利用ください。", href: "/password-reset", link: "パスワードを再設定" },
   { title: "主催者への連絡方法", answer: "イベント詳細に記載されている主催者情報と連絡方法をご確認ください。", href: "/", link: "イベントを探す" },
@@ -16,7 +16,7 @@ export default function HelpScreen() {
   const [search, setSearch] = useState("");
   const matching = questions.filter(({ title, answer }) => (title + answer).includes(search.trim()));
   return (
-    <section className={styles.settingsSurface}>
+    <section className={styles.settingsSurface + " " + styles.helpSurface}>
       <h1>ヘルプ・お問い合わせ</h1>
       <section className={styles.section}>
         <label htmlFor="question-search"><strong>質問を検索</strong></label>

@@ -37,3 +37,16 @@
 .warning { color: var(--color-fg-warning-primary); }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 12px; }
 .legalCopy { white-space: pre-wrap; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+
+.helpSurface { padding-bottom: 0; }
+.helpSurface > h1 { padding: 9px 4px 20px; font-size: 21px; font-weight: 700; line-height: 31px; }
+.helpSurface h2, .helpSurface label { font-size: 15px; line-height: 23px; }
+.helpSurface .section { padding: 20px 0 18px; gap: 11px; }
+.helpSurface .section:last-child { padding-block: 17px 0; gap: 16px; }
+.helpSurface .searchInput { min-height: 46px; border-color: #d4d8e0; font-size: 14px; line-height: 22px; }
+.helpSurface .searchInput::placeholder { color: #69717e; }
+.helpSurface .menu { border-radius: 8px; }
+.helpSurface .menu summary { box-sizing: content-box; min-height: 49px; padding: 0 13px; line-height: 22px; }
+.helpSurface .menu svg { width: 18px; height: 18px; flex-shrink: 0; }
+.helpSurface .notice { min-height: 67px; padding: 9px 13px; border-radius: 8px; }
+.helpSurface .notice p { margin-top: 1px; line-height: 20px; color: #626773; }

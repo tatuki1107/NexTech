@@ -20,7 +20,10 @@ export default function FeedbackReceipt({ title, description, id, detail, backHr
       <span className={styles.resultIcon}><CheckOutlined aria-hidden="true" /></span>
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
       <p className={styles.receiptDescription}>{description}</p>
-      <div className={styles.info}><strong>受付番号 <span className={styles.receiptNumber}>{id}</span></strong><p>{detail}</p></div>
+      <div className={styles.info}>
+        <p className={styles.receiptNumber}><strong>受付番号</strong> <span>{id}</span></p>
+        <p>{detail}</p>
+      </div>
       <Link className={styles.primary} href={backHref}>{backLabel}</Link>
     </section>
   );

@@ -55,8 +55,8 @@ function ReportRecord({ report, path, onChanged }: { report: Report; path: strin
 
   return (
     <>
-      <section className={layout.card}>
-        <div className={layout.cardHeading + " " + styles.heading}>
+      <section className={layout.card + " " + styles.reportCard}>
+        <div className={layout.cardHeading + " " + styles.detailHeading}>
           <h2>通報内容</h2>
           <span className={flow.badge + " " + flow[report.status === "pending" ? "unreviewed" : report.status]}>{statusLabels[report.status]}</span>
         </div>
@@ -67,7 +67,7 @@ function ReportRecord({ report, path, onChanged }: { report: Report; path: strin
         <div className={styles.body}><p className={styles.note}>{report.details || "詳細の記入はありません。"}</p></div>
       </section>
       <section className={layout.card}>
-        <div className={layout.cardHeading}><div><h2>対応記録</h2><p>対応メモは管理者の確認用です。</p></div></div>
+        <div className={layout.cardHeading + " " + styles.cardHeading + " " + styles.recordHeading}><div><h2>対応記録</h2><p>対応メモは管理者の確認用です。</p></div></div>
         <div className={styles.body}>
           {completed ? (
             <div className={styles.form}>
@@ -87,7 +87,7 @@ function ReportRecord({ report, path, onChanged }: { report: Report; path: strin
               {error && <p className={flow.error} role="alert">{error}</p>}
               <div className={styles.actions}>
                 <button type="submit" className={layout.primary} disabled={isBusy}>確認済みとして記録</button>
-                {report.status === "pending" && <button type="button" className={layout.button} disabled={isBusy} onClick={() => void update("reviewing")}>確認を開始</button>}
+                {report.status === "pending" && <button type="button" className={styles.reviewAction} disabled={isBusy} onClick={() => void update("reviewing")}>確認を開始</button>}
               </div>
             </form>
           )}
@@ -107,16 +107,16 @@ export default function EventReportDetail({ eventId }: { eventId: string }) {
 
   return (
     <>
-      <AdminPageHeader title="通報詳細" description="参加者からの通報内容を確認し、対応を記録します。" />
-      <div className={layout.content}>
+      <AdminPageHeader className={styles.pageHeader} title="通報詳細" description="参加者からの通報内容を確認し、対応を記録します。" />
+      <div className={layout.content + " " + styles.detail}>
         <Link className={styles.back} href="/admin/reviews">← 要対応一覧に戻る</Link>
         {notice && <p className={flow.notice} role="status">{notice}</p>}
         {result.status === "ready" ? (
           <>
-            <section className={layout.card}>
-              <div className={layout.cardHeading + " " + styles.heading}>
+            <section className={layout.card + " " + styles.eventCard}>
+              <div className={layout.cardHeading + " " + styles.detailHeading}>
                 <h2>対象イベント</h2>
-                {result.data.data.event.status === "published" && result.data.data.event.isPublic && <Link className={layout.button} href={"/events/" + eventId}>公開ページを見る</Link>}
+                {result.data.data.event.status === "published" && result.data.data.event.isPublic && <Link className={layout.button + " " + styles.publicLink} href={"/events/" + eventId}>公開ページを見る</Link>}
               </div>
               <Fields items={[
                 ["イベント名", result.data.data.event.title], ["主催者", result.data.data.event.organizer],

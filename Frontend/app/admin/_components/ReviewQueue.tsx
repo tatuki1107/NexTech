@@ -8,7 +8,8 @@ import { apiRequest, errorMessage } from "@/app/_lib/api";
 import AdminPageHeader from "./AdminPageHeader";
 import AdminDataState from "./AdminDataState";
 import { useAdminData } from "../_lib/use-admin-data";
-import styles from "../admin.module.css";
+import layout from "../admin.module.css";
+import styles from "./event-reports.module.css";
 
 type Item = { id: string; type: "event" | "organizer" | "report"; title: string; organizer: string; reason: string; started: boolean };
 type Queue = { pending: number; inProgress: number; completedToday: number; items: Item[] };
@@ -42,37 +43,37 @@ export default function ReviewQueue() {
 
   return (
     <>
-      <AdminPageHeader title="要対応" description="サービス全体の状態と対応履歴を管理します。" />
-      <div className={styles.content}>
+      <AdminPageHeader className={styles.pageHeader} title="要対応" description="サービス全体の状態と対応履歴を管理します。" />
+      <div className={layout.content + " " + styles.queue}>
         {result.status !== "ready" ? <AdminDataState message={result.status === "error" ? result.message : undefined} reload={reload} /> : (
           <>
-            <dl className={styles.analyticsSummary}>
-              <div className={styles.card}><dt>未対応</dt><dd>{result.data.pending}</dd></div>
-              <div className={styles.card}><dt>確認中</dt><dd>{result.data.inProgress}</dd></div>
-              <div className={styles.card}><dt>本日完了</dt><dd>{result.data.completedToday}</dd></div>
+            <dl className={layout.analyticsSummary + " " + styles.stats}>
+              <div className={layout.card}><dt>未対応</dt><dd>{result.data.pending}</dd></div>
+              <div className={layout.card}><dt>確認中</dt><dd>{result.data.inProgress}</dd></div>
+              <div className={layout.card}><dt>本日完了</dt><dd>{result.data.completedToday}</dd></div>
             </dl>
-            <section className={styles.card}>
-              <div className={styles.cardHeading}>
+            <section className={layout.card}>
+              <div className={layout.cardHeading + " " + styles.cardHeading}>
                 <div><h2>確認が必要な項目</h2><p>イベントの通報、情報更新、新規主催者などを確認します。</p></div>
-                <Link className={styles.button} href="/admin/history">すべての履歴</Link>
               </div>
-              <div className={flow.filters} role="group" aria-label="要対応項目の種類">
+              <div className={flow.filters + " " + styles.queueFilters} role="group" aria-label="要対応項目の種類">
                 <button aria-pressed={!reportsOnly} type="button" onClick={() => setReportsOnly(false)}>すべて</button>
                 <button aria-pressed={reportsOnly} type="button" onClick={() => setReportsOnly(true)}>通報</button>
               </div>
               {error && <p role="alert">{error}</p>}
               {result.data.items.length === 0 ? <AdminDataState message="現在、確認が必要な項目はありません。" /> : (
-                <div className={styles.tableScroll} tabIndex={0} role="region" aria-label="確認が必要な項目">
-                  <table className={styles.table}>
+                <div className={flow.tableScroll} tabIndex={0} role="region" aria-label="確認が必要な項目">
+                  <table className={layout.table + " " + styles.queueTable}>
+                    <colgroup><col /><col /><col /><col /><col /></colgroup>
                     <thead><tr><th scope="col">対象</th><th scope="col">主催者</th><th scope="col">理由</th><th scope="col">状態</th><th scope="col">操作</th></tr></thead>
                     <tbody>{result.data.items.map((item) => (
                       <tr key={item.type + item.id}>
                         <th scope="row">{item.title}</th><td>{item.organizer}</td><td>{item.reason}</td>
                         <td><span className={flow.badge + " " + (item.started ? flow.reviewing : flow.unreviewed)}>{item.started ? "確認中" : "未対応"}</span></td>
                         <td>{item.type === "report" ? (
-                          <Link className={styles.button} href={`/admin/event-reports/${item.id}`}>通報を見る</Link>
+                          <Link className={layout.button + " " + styles.rowAction} href={`/admin/event-reports/${item.id}`}>通報を見る</Link>
                         ) : (
-                          <button className={styles.button} type="button" disabled={!!busy} onClick={() => void start(item)}>{busy === item.id ? "処理中…" : "対応する"}</button>
+                          <button className={layout.button + " " + styles.rowAction} type="button" disabled={!!busy} onClick={() => void start(item)}>{busy === item.id ? "処理中…" : "対応する"}</button>
                         )}</td>
                       </tr>
                     ))}</tbody>

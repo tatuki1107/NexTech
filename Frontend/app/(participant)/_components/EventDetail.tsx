@@ -5,9 +5,9 @@ import { BookmarkButton } from "@/app/(participant)/_components/BookmarkButton";
 import { EventAction } from "@/app/(participant)/_components/EventAction";
 import { EventImage } from "@/app/(participant)/_components/EventImage";
 import { ParticipantShell } from "@/app/(participant)/_components/ParticipantShell";
-import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
+import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import FmdGoodOutlinedIcon from "@mui/icons-material/FmdGoodOutlined";
-import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
+import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
 import type { FocusEvent } from "react";
 
 import {
@@ -16,11 +16,11 @@ import {
   type EventDetailData,
 } from "../_lib/event-detail";
 
-function handleOnlineLinkFocus({ currentTarget: link }: FocusEvent<HTMLAnchorElement>) {
-  if (!link.matches(":focus-visible")) return;
+function keepEventControlVisible({ target }: FocusEvent<HTMLElement>) {
+  if (!(target instanceof HTMLElement) || !target.matches(":focus-visible")) return;
 
-  const shell = link.closest(".user-app");
-  const applyButton = shell?.querySelector(".floating-apply-button");
+  const shell = target.closest(".user-app");
+  const applyButton = shell?.querySelector(".event-apply-dock");
   const navigation = shell?.querySelector(".bottom-navigation");
   const visibleBottom = Math.min(
     window.innerHeight,
@@ -28,7 +28,7 @@ function handleOnlineLinkFocus({ currentTarget: link }: FocusEvent<HTMLAnchorEle
     navigation?.getBoundingClientRect().top ?? window.innerHeight,
   );
   // Native focus scrolling does not account for fixed controls covering the link.
-  const distance = link.getBoundingClientRect().bottom + 8 - visibleBottom;
+  const distance = target.getBoundingClientRect().bottom + 8 - visibleBottom;
   if (distance > 0) window.scrollBy({ top: Math.ceil(distance), behavior: "instant" });
 }
 
@@ -51,13 +51,10 @@ export function EventDetail({
     deadline.remainingDays !== null && deadline.remainingDays <= 3;
 
   return (
-    <ParticipantShell showBack>
-      <article className="event-detail">
+    <ParticipantShell showBack feedbackLayout>
+      <article className="event-detail reportable-event">
         <div className="detail-image-wrap">
           <EventImage eventId={event.id} detail />
-          {!event.isArchived && (
-            <BookmarkButton eventId={event.id} title={event.title} />
-          )}
         </div>
         <div className="detail-body">
           <span className="category-chip">{event.categoryName}</span>
@@ -65,15 +62,15 @@ export function EventDetail({
           <dl className="event-meta">
             <div>
               <dt>
-                <CalendarTodayOutlinedIcon />
-                <span>日時</span>
+                <EventOutlinedIcon />
+                <span className="sr-only">日時</span>
               </dt>
-              <dd>{formatEventDate(event.startAt, event.endAt)}</dd>
+              <dd>{formatEventDate(event.startAt, event.endAt).replace(" - ", "〜")}</dd>
             </div>
             <div>
               <dt>
                 <FmdGoodOutlinedIcon />
-                <span>会場</span>
+                <span className="sr-only">会場</span>
               </dt>
               <dd>
                 {event.format === "online"
@@ -83,38 +80,12 @@ export function EventDetail({
             </div>
             <div>
               <dt>
-                <PersonOutlinedIcon />
-                <span>定員</span>
+                <GroupOutlinedIcon />
+                <span className="sr-only">定員</span>
               </dt>
-              <dd>{event.capacity === null ? "未定" : `${event.capacity}名`}</dd>
+              <dd><span aria-hidden="true">定員</span>{event.capacity === null ? "未定" : `${event.capacity}名`}</dd>
             </div>
           </dl>
-          {event.capacity !== null && <section
-            className="application-status"
-            aria-labelledby="application-status-title"
-          >
-            <p>
-              <strong>
-                {event.applicationCount} / {event.capacity}名
-              </strong>{" "}
-              申し込み{" "}
-              <span className={isLowSeats ? "is-low-availability" : ""}>
-                （残り{event.seatsLeft}枠）
-              </span>
-            </p>
-            <div
-              className="application-progress"
-              aria-label={`定員${event.capacity}名中${event.applicationCount}名が申し込み`}
-            >
-              <span style={{ width: `${applicationRate}%` }} />
-            </div>
-            <p className="application-deadline">
-              申込締切 <strong>{deadline.label}</strong>{" "}
-              <span className={isLowDeadline ? "is-low-availability" : ""}>
-                {deadline.remaining}
-              </span>
-            </p>
-          </section>}
           <section className="description-block">
             <h2>イベント内容</h2>
             <p>{event.description}</p>
@@ -133,7 +104,7 @@ export function EventDetail({
                 href={event.onlineUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                onFocus={handleOnlineLinkFocus}
+                onFocus={keepEventControlVisible}
               >
                 参加URLを開く
               </a>
@@ -141,11 +112,35 @@ export function EventDetail({
           )}
           {!event.isArchived && (
             <>
-              <section className="description-block"><h2>主催者</h2><p>{event.organizerName}</p></section>
+              <section className="description-block event-host"><h2>主催者</h2><p>{event.organizerName}</p></section>
               <section className={flow.reportEntry}>
-                <Link href={`/events/${encodeURIComponent(event.id)}/report`}><FlagOutlined aria-hidden="true" />このイベントを通報する</Link>
+                <Link href={`/events/${encodeURIComponent(event.id)}/report`} onFocus={keepEventControlVisible}>
+                  <FlagOutlined aria-hidden="true" />このイベントを通報する
+                </Link>
               </section>
             </>
+          )}
+          {(!event.isArchived || event.capacity !== null) && (
+            <section className="event-tools" aria-label="申し込みと保存" onFocus={keepEventControlVisible}>
+              {event.capacity !== null && (
+                <section className="application-status" aria-labelledby="application-status-title">
+                  <h2 id="application-status-title">申込状況</h2>
+                  <p>
+                    <strong>{event.applicationCount} / {event.capacity}名</strong> 申し込み{" "}
+                    <span className={isLowSeats ? "is-low-availability" : ""}>（残り{event.seatsLeft}枠）</span>
+                  </p>
+                  <div className="application-progress" role="progressbar" aria-labelledby="application-status-title"
+                    aria-valuenow={applicationRate} aria-valuetext={`定員${event.capacity}名中${event.applicationCount}名が申し込み`}>
+                    <span style={{ width: `${applicationRate}%` }} />
+                  </div>
+                  <p className="application-deadline">
+                    申込締切 <strong>{deadline.label}</strong>{" "}
+                    <span className={isLowDeadline ? "is-low-availability" : ""}>{deadline.remaining}</span>
+                  </p>
+                </section>
+              )}
+              {!event.isArchived && <BookmarkButton eventId={event.id} title={event.title} />}
+            </section>
           )}
         </div>
       </article>

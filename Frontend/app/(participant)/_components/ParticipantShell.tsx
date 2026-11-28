@@ -9,6 +9,7 @@ import BookmarkBorderOutlinedIcon from "@mui/icons-material/BookmarkBorderOutlin
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import ArrowBackIosNewRoundedIcon from "@mui/icons-material/ArrowBackIosNewRounded";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 
 type NavigationItem = "search" | "saved" | "mypage";
 
@@ -18,6 +19,7 @@ type ParticipantShellProps = {
   title?: string;
   showBack?: boolean;
   backHref?: string;
+  feedbackLayout?: boolean;
 };
 
 const navigationItems: Array<{
@@ -47,11 +49,12 @@ export function ParticipantShell({
   title,
   showBack = false,
   backHref,
+  feedbackLayout = false,
 }: ParticipantShellProps) {
   const router = useRouter();
   const { unreadCount } = useParticipant();
   return (
-    <div className="user-app">
+    <div className="user-app" data-feedback-layout={feedbackLayout || undefined}>
       <header className="user-header">
         {showBack ? (
           <Link
@@ -66,7 +69,7 @@ export function ParticipantShell({
               router.back();
             }}
           >
-            <ArrowBackIosNewRoundedIcon /> 戻る
+            {feedbackLayout ? <ChevronLeftIcon /> : <ArrowBackIosNewRoundedIcon />} 戻る
           </Link>
         ) : (
           <Link href="/" className="brand" aria-label="NexTech ホーム">

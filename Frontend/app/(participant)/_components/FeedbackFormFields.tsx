@@ -2,10 +2,24 @@
 "use client";
 
 import { useId, useState } from "react";
+import type { ReactNode } from "react";
+import KeyboardArrowDownOutlined from "@mui/icons-material/KeyboardArrowDownOutlined";
 import styles from "./participant-feedback.module.css";
 
 export function FieldLabel({ children, required = true }: { children: string; required?: boolean }) {
   return <span>{children} <small className={required ? styles.required : styles.optional}>{required ? "必須" : "任意"}</small></span>;
+}
+
+export function FeedbackSelect({ label, name, children }: { label: string; name: string; children: ReactNode }) {
+  return (
+    <label className={styles.field}>
+      <FieldLabel>{label}</FieldLabel>
+      <span className={styles.selectWrap}>
+        <select className={styles.control} name={name} defaultValue="" required>{children}</select>
+        <KeyboardArrowDownOutlined aria-hidden="true" />
+      </span>
+    </label>
+  );
 }
 
 export function FeedbackTextarea({ label, name, placeholder, limit, required = false }: {

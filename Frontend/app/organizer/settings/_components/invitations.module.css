@@ -1,18 +1,80 @@
-
-.card { border: 1px solid var(--color-ol-neutral-primary); border-radius: 11px; background: white; }
-.heading { padding: 19px 22px 15px; }
-.heading h2 { font-size: 19px; font-weight: 750; }
-.heading p { margin-top: 4px; font-size: 13px; color: #626773; }
-.tableScroll { overflow: auto; }
-.table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; font-size: 13px; }
-.table thead { background: var(--color-bg-neutral-primary); font-size: 12px; color: #626773; }
-.table th, .table td { padding: 12px 14px; }
-.table :is(th, td):first-child { padding-left: 22px; }
-.table :is(th, td):last-child { padding-right: 17px; }
+.workspace {
+  display: grid;
+  min-width: 0;
+  gap: 31px;
+  color: var(--color-fg-neutral-primary);
+  font-family: Inter, "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+}
+.workspace > header { min-height: 112px; align-items: flex-start; padding-block: 20px; }
+.workspace > header h1 { font-size: 29px; line-height: 45px; }
+.workspace > header p { margin-top: 4px; color: #626773; font-size: 14px; line-height: 22px; }
+.card { min-width: 0; border: 1px solid var(--color-ol-neutral-primary); border-radius: 11px; background: white; }
+.heading { padding: 16px 21px 14px; }
+.heading h2 { font-size: 19px; font-weight: 700; line-height: 29px; }
+.heading p { margin-top: 5px; font-size: 13px; line-height: 19px; color: #626773; }
+.filters { padding: 0 21px 16px; }
+.filters button:nth-child(1) { min-width: 69px; }
+.filters button:nth-child(2) { min-width: 71px; }
+.filters button:nth-child(3) { min-width: 85px; }
+.filters button:nth-child(4) { min-width: 86px; }
+.filters button:nth-child(5) { min-width: 108px; }
+.table { width: 100%; min-width: 975px; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: 13px; line-height: 20px; }
+.table col:nth-child(1) { width: 22%; }
+.table col:nth-child(2) { width: 9.9%; }
+.table col:nth-child(3) { width: 17.9%; }
+.table col:nth-child(4) { width: 18.3%; }
+.table col:nth-child(5) { width: 16.5%; }
+.table thead { background: var(--color-bg-neutral-primary); font-size: 12px; line-height: 19px; color: #626773; }
+.table thead th { height: 46px; }
+.table th, .table td { padding: 10px 9px 10px 21px; overflow-wrap: anywhere; }
+.table :is(th, td):last-child { padding-inline: 19px 8px; }
 .table tbody tr { border-top: 1px solid var(--color-ol-neutral-primary); height: 59px; }
-.table tbody th { font-weight: 550; }
-.actions { display: flex; flex-wrap: nowrap; gap: 6px; }
-.actions button { min-height: 36px; padding: 5px 10px; border: 1px solid #d9dde6; border-radius: 7px; background: white; font-weight: 700; }
+.table tbody th { font-weight: 400; }
+.table td > span { min-width: 67px; }
+.actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.actions button {
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 1px solid #d9dde6;
+  border-radius: 8px;
+  background: white;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.actions button:first-child { min-width: 54px; }
+.actions button:nth-child(2) { min-width: 75px; }
+.actions button:hover:not(:disabled) { background: var(--color-bg-neutral-primary); }
 .actions button:disabled { opacity: .5; cursor: wait; }
-.dialog { max-width: 560px; padding: 30px clamp(18px, 4vw, 32px) 32px; }
+
+.dialog {
+  max-width: 560px;
+  padding: 30px clamp(18px, 4vw, 32px) 29px;
+  scrollbar-width: thin;
+}
+.dialog > div:first-child { margin-bottom: 18px; }
+.dialog > h2 { font-size: 24px; line-height: 34px; }
+.dialog > p { margin-top: 13px; min-height: 44px; color: #626773; font-size: 14px; line-height: 22px; }
+.dialog > div:has(.recipient) { margin-top: 16px; gap: 10px; }
+.recipient {
+  min-height: 68px;
+  padding: 8px 13px;
+  border: 1px solid var(--color-ol-neutral-primary);
+  border-radius: 8px;
+  background: var(--color-bg-neutral-primary);
+  font-size: 14px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.recipient p { margin-top: 2px; color: #626773; font-size: 13px; line-height: 20px; }
+.dialog > div:last-child { margin-top: 18px; gap: 14px; }
+.dialog > div:last-child > button { min-height: 46px; padding: 6px 9px; line-height: 21px; }
+.dialog > div:last-child > button[data-tone="danger"] { background: #ad2d3a; }
 .empty { padding: 30px 22px; color: #626773; font-size: 14px; }
+
+@media (max-width: 460px) {
+  .dialog { padding-block: 22px; }
+  .dialog > h2 { font-size: 20px; line-height: 28px; }
+  .dialog > div:last-child { gap: 8px; }
+}

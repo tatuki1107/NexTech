@@ -2,7 +2,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import MailOutlineOutlined from "@mui/icons-material/MailOutlineOutlined";
+import EmailOutlined from "@mui/icons-material/EmailOutlined";
 import WarningAmberOutlined from "@mui/icons-material/WarningAmberOutlined";
 import ConfirmDialog from "../../event-management/_components/ConfirmDialog";
 import { useOrganizer } from "../../_components/OrganizerProvider";
@@ -10,7 +10,6 @@ import { ApiState, PageTitle } from "../../_components/ApiState";
 import { apiRequest, errorMessage, formatDate, organizerPath } from "../../_lib/api";
 import { useResource } from "../../_lib/use-resource";
 import SystemState from "@/app/_components/SystemState";
-import alignment from "@/app/_components/alignment.module.css";
 import flow from "@/app/_components/flow-table.module.css";
 import styles from "./invitations.module.css";
 
@@ -70,7 +69,7 @@ function InvitationWorkspace({ organizationId, resendId }: { organizationId: str
   }
 
   return (
-    <div className="space-y-6">
+    <div className={styles.workspace}>
       <PageTitle title="設定" description="組織情報とメンバーを管理します。" />
       {notice && <p className={flow.notice} role="status">{notice}</p>}
       {selection && invitations.data && !canOperate && (
@@ -78,14 +77,15 @@ function InvitationWorkspace({ organizationId, resendId }: { organizationId: str
       )}
       <section className={styles.card}>
         <div className={styles.heading}><h2>招待管理</h2><p>送信した招待の状態や有効期限を確認できます。</p></div>
-        <div className={flow.filters} role="group" aria-label="招待の状態">
+        <div className={flow.filters + " " + styles.filters} role="group" aria-label="招待の状態">
           {filters.map(([value, label]) => <button key={label} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
         </div>
         {!visible ? <ApiState error={invitations.error} retry={invitations.reload} /> : visible.length === 0 ? (
           <p className={styles.empty} role="status">この状態の招待はありません。</p>
         ) : (
-          <div className={styles.tableScroll} tabIndex={0} role="region" aria-label="送信済みの招待">
+          <div className={flow.tableScroll} tabIndex={0} role="region" aria-label="送信済みの招待">
             <table className={styles.table}>
+              <colgroup><col /><col /><col /><col /><col /><col /></colgroup>
               <thead><tr>{["メールアドレス", "権限", "送信日時（JST）", "有効期限（JST）", "状態", "操作"].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
               <tbody>{visible.map((invite) => (
                 <tr key={invite.id}>
@@ -110,10 +110,10 @@ function InvitationWorkspace({ organizationId, resendId }: { organizationId: str
         title={revoked ? "招待を取り消しますか？" : "招待メールを再送しますか？"}
         description={revoked ? "現在の招待リンクが無効になり、このリンクから組織に参加できなくなります。"
           : "新しい参加リンクを送信します。以前のリンクは使えなくなり、新しいリンクの有効期限は送信から7日間です。"}
-        appearance={revoked ? { tone: "danger", icon: <WarningAmberOutlined aria-hidden="true" /> } : { tone: "brand", icon: <MailOutlineOutlined aria-hidden="true" /> }}
+        appearance={revoked ? { tone: "danger", icon: <WarningAmberOutlined aria-hidden="true" /> } : { tone: "brand", icon: <EmailOutlined aria-hidden="true" /> }}
         confirmLabel={isBusy ? "処理中…" : revoked ? "招待を取り消す" : "招待メールを再送"}
         cancelLabel="キャンセル" isBusy={isBusy} onConfirm={() => void apply()} onCancel={() => setSelection(undefined)}>
-        {selected && <div className={alignment.summary}><strong>{selected.email}</strong><p>権限 {roleLabels[selected.role]}</p></div>}
+        {selected && <div className={styles.recipient}><strong>{selected.email}</strong><p>権限 {roleLabels[selected.role]}</p></div>}
         {error && <p className={flow.error} role="alert">{error}</p>}
       </ConfirmDialog>
     </div>

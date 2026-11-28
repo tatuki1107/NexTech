@@ -1,7 +1,7 @@
 
 "use client";
 
-import { FeedbackTextarea, FieldLabel } from "./FeedbackFormFields";
+import { FeedbackSelect, FeedbackTextarea, FieldLabel } from "./FeedbackFormFields";
 import FeedbackReceipt from "./FeedbackReceipt";
 import { useFeedbackSubmission } from "../_lib/use-feedback-submission";
 import styles from "./participant-feedback.module.css";
@@ -15,7 +15,7 @@ export default function SupportContactForm({ supportUrl }: { supportUrl?: string
       backHref="/help" backLabel="ヘルプに戻る" />
   );
   return (
-    <section className={styles.surface}>
+    <section className={styles.surface + " " + styles.contact}>
       <h1>お問い合わせ</h1>
       <p className={styles.lede}>NexTechの使い方や不具合について、NexTech運営へご連絡いただけます。</p>
       <form className={styles.form} method="post" onSubmit={(event) => {
@@ -26,15 +26,13 @@ export default function SupportContactForm({ supportUrl }: { supportUrl?: string
           subject: String(fields.get("subject")).trim(), message: String(fields.get("message")).trim(),
         });
       }}>
-        <label className={styles.field}><FieldLabel>お問い合わせ種別</FieldLabel>
-          <select className={styles.control} name="category" defaultValue="" required>
+        <FeedbackSelect label="お問い合わせ種別" name="category">
             <option value="" disabled>種別を選択してください</option>
             <option value="account">アカウント・ログイン</option>
             <option value="registration">申し込み・キャンセル</option>
             <option value="issue">不具合の報告</option>
             <option value="other">その他</option>
-          </select>
-        </label>
+        </FeedbackSelect>
         <label className={styles.field}><FieldLabel>返信先メールアドレス</FieldLabel>
           <input className={styles.control} name="email" type="email" autoComplete="email" maxLength={254} placeholder="例：taro.yamada@example.com" required />
         </label>

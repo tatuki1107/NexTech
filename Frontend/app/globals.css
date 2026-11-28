@@ -28,3 +28,15 @@
 body {
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Use the full width of the mobile artboard while keeping natural page scrolling. */
+@media (max-width: 600px) {
+  html:has([data-feedback-layout]) {
+    scrollbar-width: none;
+    scroll-padding-bottom: 72px;
+  }
+
+  html:has(.event-apply-dock) {
+    scroll-padding-bottom: 135px;
+  }
+}

@@ -26,7 +26,7 @@ export function EventAction({
   const policy = getEventActionPolicy(event, now);
   const registered = policy.kind === "cancel";
   const waitlisted = event.seatsLeft === 0;
-  const applyLabel = waitlisted ? "キャンセル待ちに申し込む" : "参加を申し込む";
+  const applyLabel = waitlisted ? "キャンセル待ちに申し込む" : "申し込む";
   const confirmationTitle = registered
     ? "申込をキャンセルしますか？"
     : waitlisted
@@ -83,34 +83,32 @@ export function EventAction({
           {event.registrationStatus === "waitlisted" && (
             <p>キャンセル待ちで申込済み</p>
           )}
-          <button
-            type="button"
-            className={
-              isFloatingApply
-                ? "primary-button floating-apply-button"
-                : "primary-button"
-            }
-            disabled={busy || session.loading || Boolean(policy.disabledReason)}
-            aria-haspopup={session.user ? "dialog" : undefined}
-            onClick={() => {
-              if (session.user) {
-                setConfirmationError("");
-                confirmation.current?.showModal();
-              } else {
-                void submit();
-              }
-            }}
-          >
-            {busy
-              ? "処理中…"
-              : policy.disabledReason
-                ? policy.disabledReason
-                : registered
-                  ? "申込をキャンセルする"
-                  : !session.user
-                    ? "ログインして申し込む"
-                    : applyLabel}
-          </button>
+          <div className={isFloatingApply ? "event-apply-dock" : undefined}>
+            <button
+              type="button"
+              className="primary-button"
+              disabled={busy || session.loading || Boolean(policy.disabledReason)}
+              aria-haspopup={session.user ? "dialog" : undefined}
+              onClick={() => {
+                if (session.user) {
+                  setConfirmationError("");
+                  confirmation.current?.showModal();
+                } else {
+                  void submit();
+                }
+              }}
+            >
+              {busy
+                ? "処理中…"
+                : policy.disabledReason
+                  ? policy.disabledReason
+                  : registered
+                    ? "申込をキャンセルする"
+                    : !session.user
+                      ? "ログインして申し込む"
+                      : applyLabel}
+            </button>
+          </div>
         </>
       )}
       {policy.kind !== "history" && session.user && (

@@ -28,7 +28,7 @@ export default function ConfirmDialog({
   const descriptionId = useId();
   const stackActions = appearance?.stackActions;
   const confirm = (
-    <button type="button" onClick={onConfirm} disabled={isBusy || isConfirmDisabled}
+    <button type="button" onClick={onConfirm} disabled={isBusy || isConfirmDisabled} data-tone={appearance?.tone}
       className={appearance?.tone === "brand" ? styles.primary : styles.danger}>{confirmLabel}</button>
   );
 
