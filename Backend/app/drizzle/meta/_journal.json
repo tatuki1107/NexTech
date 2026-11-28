@@ -57,6 +57,13 @@
       "when": 1793002118501,
       "tag": "0007_event_drafts_conditions",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795885330141,
+      "tag": "0008_figma_account_and_organization_flows",
+      "breakpoints": true
     }
   ]
 }

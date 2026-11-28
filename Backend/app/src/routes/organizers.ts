@@ -52,7 +52,7 @@ export const organizerRoutes = new Elysia()
         const [organizer] =
           await tx`INSERT INTO organizers (owner_user_id,name,slug,description,website_url,contact_email)
         VALUES (${user.id},${body.name},${body.slug},${body.description ?? null},${body.websiteUrl ?? null},${body.contactEmail ?? null})
-        RETURNING id,name,slug,description,website_url AS "websiteUrl",contact_email AS "contactEmail",status`;
+        RETURNING id,name,slug,display_name AS "displayName",description,website_url AS "websiteUrl",contact_email AS "contactEmail",status`;
         await tx`INSERT INTO organizer_members (organizer_id,user_id,member_role) VALUES (${organizer.id},${user.id},'owner')`;
         await tx`INSERT INTO user_roles (user_id,role_code) VALUES (${user.id},'organizer') ON CONFLICT DO NOTHING`;
         return organizer;
@@ -74,7 +74,7 @@ export const organizerRoutes = new Elysia()
     "/organizers/:organizerId",
     async ({ headers, params, body }) => {
       const user = (await getCurrentUser(headers.authorization))!;
-      await requireOrganizerAccess(user, params.organizerId);
+      await requireOrganizerAccess(user, params.organizerId, "settings");
       if (
         body.slug &&
         (
@@ -95,11 +95,12 @@ export const organizerRoutes = new Elysia()
           );
         const [row] = await tx`UPDATE organizers SET
       name=COALESCE(${body.name ?? null},name),slug=COALESCE(${body.slug ?? null},slug),
+      display_name=CASE WHEN ${body.displayName !== undefined} THEN ${body.displayName ?? null} ELSE display_name END,
       description=CASE WHEN ${body.description !== undefined} THEN ${body.description ?? null} ELSE description END,
       website_url=CASE WHEN ${body.websiteUrl !== undefined} THEN ${body.websiteUrl ?? null} ELSE website_url END,
       contact_email=CASE WHEN ${body.contactEmail !== undefined} THEN ${body.contactEmail ?? null} ELSE contact_email END,
       updated_at=now() WHERE id=${params.organizerId}
-      RETURNING id,name,slug,description,website_url AS "websiteUrl",contact_email AS "contactEmail",status`;
+      RETURNING id,name,slug,display_name AS "displayName",description,website_url AS "websiteUrl",contact_email AS "contactEmail",status`;
         await tx`INSERT INTO operation_logs(actor_user_id,action,resource_type,resource_id,metadata)
       VALUES(${user.id},'organizer.updated','organizer',${params.organizerId},${JSON.stringify({ before, after: row })}::jsonb)`;
         return row;
@@ -110,6 +111,7 @@ export const organizerRoutes = new Elysia()
       params: t.Object({ organizerId: t.String({ pattern: UUID_PATTERN }) }),
       body: t.Object({
         name: t.Optional(t.String({ minLength: 1, maxLength: 100 })),
+        displayName: t.Optional(t.Nullable(t.String({ minLength: 1, maxLength: 100 }))),
         slug: t.Optional(t.String({ pattern: SLUG_PATTERN, maxLength: 100 })),
         description: t.Optional(t.Nullable(t.String({ maxLength: 3000 }))),
         websiteUrl: t.Optional(t.Nullable(t.String({ format: "uri" }))),
@@ -153,7 +155,7 @@ export const organizerRoutes = new Elysia()
     "/organizers/:organizerId/events",
     async ({ headers, params, body, set }) => {
       const user = (await getCurrentUser(headers.authorization))!;
-      await requireOrganizerAccess(user, params.organizerId);
+      await requireOrganizerAccess(user, params.organizerId, "edit-event");
       validateEventContent({
         status: "draft",
         start_at: body.startAt,
@@ -188,7 +190,7 @@ export const organizerRoutes = new Elysia()
     "/events/:eventId",
     async ({ headers, params, body }) => {
       const user = (await getCurrentUser(headers.authorization))!;
-      await requireEventAccess(user, params.eventId);
+      await requireEventAccess(user, params.eventId, "edit-event");
       await sqlClient.begin(async (tx) => {
         const [current] =
           await tx`SELECT * FROM events WHERE id=${params.eventId} FOR UPDATE`;
@@ -285,7 +287,7 @@ export const organizerOperationsRoutes = new Elysia({
     "/status",
     async ({ headers, params, body }) => {
       const user = (await getCurrentUser(headers.authorization))!;
-      await requireEventAccess(user, params.eventId);
+      await requireEventAccess(user, params.eventId, "edit-event");
       await changeEventStatus(
         params.eventId,
         user.id,
@@ -334,7 +336,9 @@ export const organizerOperationsRoutes = new Elysia({
         `SELECT r.id,r.event_id AS "eventId",r.user_id AS "userId",r.status,
       ${WAITLIST_RANK_SQL} AS "waitlistPosition",r.applied_at AS "appliedAt",r.confirmed_at AS "confirmedAt",
       r.cancelled_at AS "cancelledAt",r.checked_in_at AS "checkedInAt",
-      jsonb_build_object('id',u.id,'email',u.email,'displayName',u.display_name,'fullName',u.full_name,'roles','[]'::jsonb,'status',u.status) AS user,
+      jsonb_build_object('id',u.id,'email',u.email,'displayName',CASE WHEN u.profile_audience='private' THEN coalesce(u.full_name,u.display_name) ELSE u.display_name END,
+        'fullName',u.full_name,'profileText',CASE WHEN u.profile_audience='organizers' THEN u.profile_text ELSE NULL END,
+        'roles','[]'::jsonb,'status',u.status) AS user,
       count(*) OVER()::int AS total FROM registrations r JOIN users u ON u.id=r.user_id
       WHERE ${clauses.join(" AND ")} ORDER BY r.applied_at,r.id`,
         values,
@@ -381,7 +385,7 @@ export const organizerOperationsRoutes = new Elysia({
     "/registrations/:registrationId/check-in",
     async ({ headers, params, body }) => {
       const user = (await getCurrentUser(headers.authorization))!;
-      await requireEventAccess(user, params.eventId);
+      await requireEventAccess(user, params.eventId, "edit-event");
       const result = await sqlClient.begin(async (tx) => {
         // Match cancellation/moderation lock order: event first, then registration.
         const [event] =
@@ -441,7 +445,7 @@ export const organizerOperationsRoutes = new Elysia({
     "/registrations/:registrationId/check-in",
     async ({ headers, params }) => {
       const user = (await getCurrentUser(headers.authorization))!;
-      await requireEventAccess(user, params.eventId);
+      await requireEventAccess(user, params.eventId, "edit-event");
       const result = await sqlClient.begin(async (tx) => {
         // Use the same lock order and operating restrictions as check-in.
         const [event] =

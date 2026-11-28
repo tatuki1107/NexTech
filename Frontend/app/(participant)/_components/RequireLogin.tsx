@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useParticipant } from "./ParticipantProvider";
+import ParticipantStatus from "./ParticipantStatus";
 
 export function RequireLogin({ children }: { children: ReactNode }) {
   const { user, loading, error, reload } = useParticipant();
@@ -14,15 +15,7 @@ export function RequireLogin({ children }: { children: ReactNode }) {
         読み込み中…
       </p>
     );
-  if (error)
-    return (
-      <div className="empty-state" role="alert">
-        {error}
-        <button onClick={() => void reload()} type="button">
-          再試行
-        </button>
-      </div>
-    );
+  if (error) return <ParticipantStatus kind="warning" detail={error} action="再読み込み" onAction={() => void reload()} />;
   if (!user)
     return (
       <div className="empty-state">

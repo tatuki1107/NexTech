@@ -5,6 +5,9 @@ import { useApiData } from "../_lib/use-api-data";
 import type { NotificationSettings, User } from "../_lib/types";
 import { useParticipant } from "./ParticipantProvider";
 import { ApiState } from "./ApiState";
+import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
+import ConfirmDialog from "@/app/organizer/event-management/_components/ConfirmDialog";
+import ParticipantSettingsLinks from "./ParticipantSettingsLinks";
 
 function ProfileForm({ user }: { user: User }) {
   const { reload } = useParticipant();
@@ -33,7 +36,7 @@ function ProfileForm({ user }: { user: User }) {
     }
   }
   return (
-    <form className="participant-form" onSubmit={save}>
+    <form id="profile" className="participant-form" onSubmit={save}>
       <h2>プロフィール</h2>
       <p>{user.email}</p>
       <label>
@@ -139,6 +142,7 @@ export function ProfileSettings() {
   }>("/me/notification-settings");
   const [busy, setBusy] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  const [confirmLogout, setConfirmLogout] = useState(false);
   async function logout() {
     setBusy(true);
     setLogoutError("");
@@ -154,6 +158,7 @@ export function ProfileSettings() {
   return (
     <section className="settings-page">
       <h1>設定</h1>
+      <ParticipantSettingsLinks />
       {user && <ProfileForm user={user} />}
       <ApiState loading={loading} error={error} retry={reload} />
       {data && <NotificationSettingsForm settings={data.data} />}
@@ -161,11 +166,16 @@ export function ProfileSettings() {
         className="logout-button"
         disabled={busy}
         type="button"
-        onClick={logout}
+        onClick={() => { setLogoutError(""); setConfirmLogout(true); }}
       >
         ログアウト
       </button>
-      {logoutError && <p role="alert">{logoutError}</p>}
+      <ConfirmDialog isOpen={confirmLogout} title="ログアウトしますか？" description="再度利用するにはログインが必要です。"
+        confirmLabel={busy ? "処理中…" : "ログアウト"} cancelLabel="キャンセル"
+        onConfirm={() => void logout()} onCancel={() => setConfirmLogout(false)} isBusy={busy}
+        appearance={{ tone: "brand", icon: <LogoutOutlined aria-hidden="true" />, stackActions: true }}>
+        {logoutError && <p role="alert">{logoutError}</p>}
+      </ConfirmDialog>
     </section>
   );
 }

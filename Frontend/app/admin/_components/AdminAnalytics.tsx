@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { apiRequest } from "@/app/_lib/api";
+import { downloadCsv } from "@/app/organizer/_lib/api";
 import { useAdminData } from "../_lib/use-admin-data";
 import { METRIC_LABELS } from "../_lib/analytics";
 import type { AnalyticsMetric } from "../_lib/analytics";
@@ -20,7 +21,26 @@ type Group = Counts & { groupId: string; groupName: string; applicationRate: num
 const FORMAT_LABELS: Record<string, string> = { online: "オンライン", offline: "会場開催", hybrid: "ハイブリッド" };
 const percent = new Intl.NumberFormat("ja-JP", { style: "percent", maximumFractionDigits: 1 });
 
-function AnalyticsSummary({ months }: { months: Month[] }) {
+function monthDelta(value: number, previous?: number) {
+  if (!previous) return null;
+  const change = (value - previous) / previous;
+  return "先月比 " + (change > 0 ? "+" : "") + percent.format(change);
+}
+
+function AnalyticsSummary({ months, overviewMonth }: { months: Month[]; overviewMonth?: string }) {
+  if (overviewMonth) {
+    const current = months.find((row) => row.month === overviewMonth);
+    const previous = months.filter((row) => row.month < overviewMonth).at(-1);
+    const events = current?.eventCount ?? 0;
+    const attendees = current?.participantCount ?? 0;
+    return (
+      <dl className={styles.analyticsSummary}>
+        <div className={styles.card}><dt>今月の開催数</dt><dd>{events.toLocaleString("ja-JP")}</dd><small>{monthDelta(events, previous?.eventCount) ?? "比較データなし"}</small></div>
+        <div className={styles.card}><dt>延べ参加者数</dt><dd>{attendees.toLocaleString("ja-JP")}</dd><small>{monthDelta(attendees, previous?.participantCount) ?? "比較データなし"}</small></div>
+        <div className={styles.card}><dt>平均申込率</dt><dd>{current?.applicationRate == null ? "—" : percent.format(current.applicationRate)}</dd><small>定員に対する割合</small></div>
+      </dl>
+    );
+  }
   const totals = months.reduce((sum, month) => ({
     events: sum.events + month.eventCount,
     participants: sum.participants + month.participantCount,
@@ -70,8 +90,8 @@ function MetricsTable({ title, label, rows, showRate = false }: {
 const getMonthly = (from: string, to: string, signal: AbortSignal) =>
   apiRequest<{ data: Month[] }>(`/admin/analytics/monthly-participants?${new URLSearchParams({ from, to })}`, { signal });
 
-export default function AdminAnalytics({ from, to, groupBy, metric, compareFrom, compareTo }: {
-  from: string; to: string; groupBy: "category" | "organizer" | "format";
+export default function AdminAnalytics({ from, to, monthlyOverview, groupBy, metric, compareFrom, compareTo }: {
+  from: string; to: string; monthlyOverview: boolean; groupBy: "category" | "organizer" | "format";
   metric: AnalyticsMetric; compareFrom: string; compareTo: string;
 }) {
   const dateError = from > to
@@ -95,6 +115,8 @@ export default function AdminAnalytics({ from, to, groupBy, metric, compareFrom,
     <>
       <AdminPageHeader title="基本集計" description="月別の開催・参加状況と、指標別のランキングを確認できます。" />
       <div className={styles.content}>
+        <details open={!monthlyOverview} className={styles.card}>
+        <summary className="cursor-pointer p-4 font-bold">集計条件を変更</summary>
         <form action="/admin/analytics" method="get" className={`${styles.filters} ${styles.analyticsFilters}`}>
           <label>開始日（JST）<input name="from" type="date" defaultValue={from} required /></label>
           <label>終了日（JST）<input name="to" type="date" defaultValue={to} required /></label>
@@ -108,11 +130,17 @@ export default function AdminAnalytics({ from, to, groupBy, metric, compareFrom,
           <label>比較終了日（任意・JST）<input name="compareTo" type="date" defaultValue={compareTo} /></label>
           <button type="submit" className={styles.primary}>集計する</button>
         </form>
+        </details>
         {result.status === "loading" && <AdminDataState />}
         {result.status === "error" && <AdminDataState message={result.message} reload={dateError ? undefined : reload} />}
         {result.status === "ready" && <>
-          <AnalyticsSummary months={result.data.monthly} />
-          <MetricsTable title={`月別の開催・参加状況（${from} 〜 ${to}）`} label="開催月" showRate rows={result.data.monthly.map((row) => ({ ...row, id: row.month, name: row.month }))} />
+          <AnalyticsSummary months={result.data.monthly} overviewMonth={monthlyOverview ? to.slice(0,7) : undefined} />
+          <MetricsTable title={monthlyOverview ? "月別開催実績" : `月別の開催・参加状況（${from} 〜 ${to}）`} label="開催月" showRate rows={result.data.monthly.map((row) => ({ ...row, id: row.month, name: row.month }))} />
+          <button className={styles.button} type="button" onClick={() => downloadCsv("monthly-analytics.csv", [
+            ["月", "開催数", "申込数", "参加者数", "受付数", "申込率"],
+            ...result.data.monthly.map((row) => [row.month, String(row.eventCount), String(row.registrationCount),
+              String(row.participantCount), String(row.attendedCount), row.applicationRate == null ? "" : percent.format(row.applicationRate)]),
+          ])}>CSV出力</button>
           {result.data.comparison && <MetricsTable title={`比較期間の開催・参加状況（${compareFrom} 〜 ${compareTo}）`}
             label="開催月" showRate rows={result.data.comparison.map((row) => ({ ...row, id: row.month, name: row.month }))} />}
           <MetricsTable title={`${groupLabel}別の内訳（${METRIC_LABELS[metric]}順・上位10件）`} label={groupLabel} showRate

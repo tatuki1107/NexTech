@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import EventOutlined from "@mui/icons-material/EventOutlined";
+import ReportProblemOutlined from "@mui/icons-material/ReportProblemOutlined";
+import SystemState from "@/app/_components/SystemState";
 import BusinessOutlined from "@mui/icons-material/BusinessOutlined";
 import GroupOutlined from "@mui/icons-material/GroupOutlined";
 import HistoryOutlined from "@mui/icons-material/HistoryOutlined";
@@ -20,6 +22,7 @@ type User = { displayName: string; roles: string[] };
 const loadUser = async (signal: AbortSignal) =>
   (await apiRequest<{ data: User }>("/me", { signal })).data;
 const NAVIGATION = [
+  { href: "/admin/reviews", label: "要対応", Icon: ReportProblemOutlined },
   { href: "/admin/events", label: "イベント", Icon: EventOutlined },
   { href: "/admin/organizers", label: "主催者", Icon: BusinessOutlined },
   { href: "/admin/registrations", label: "参加情報", Icon: GroupOutlined },
@@ -73,6 +76,8 @@ export default function AdminShell({
       </main>
     );
   if (result.status === "error") {
+    if (result.code === 403) return <SystemState status={403} loginHref={loginHref} />;
+    if (result.code && result.code >= 500) return <SystemState status={500} fullscreen retry={reload} />;
     return (
       <main className={styles.gate}>
         <h1>
@@ -95,17 +100,7 @@ export default function AdminShell({
       </main>
     );
   }
-  if (!result.data.roles.includes("admin")) {
-    return (
-      <main className={styles.gate}>
-        <h1>管理者権限が必要です</h1>
-        <p>管理者権限のあるアカウントでログインしてください。</p>
-        <Link className={styles.primary} href={loginHref}>
-          別のアカウントでログイン
-        </Link>
-      </main>
-    );
-  }
+  if (!result.data.roles.includes("admin")) return <SystemState status={403} loginHref={loginHref} />;
   const name = result.data.displayName;
   return (
     <div className={styles.console}>

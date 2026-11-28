@@ -67,8 +67,8 @@ export function ParticipantShell({
           </Link>
         ) : (
           <Link href="/" className="brand" aria-label="NexTech ホーム">
-            <span className="brand-mark">N</span>
-            <span>exTech</span>
+            <span className="brand-mark" aria-hidden="true">N</span>
+            <span>NexTech</span>
           </Link>
         )}
         {title ? <h1 className="header-title">{title}</h1> : null}

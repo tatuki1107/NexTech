@@ -1,6 +1,5 @@
 .console,
-.gate,
-.login {
+.gate {
   --ink: var(--color-fg-neutral-primary);
   --muted: color-mix(
     in srgb,
@@ -37,90 +36,6 @@
 .main {
   min-width: 0;
 }
-.login {
-  display: grid;
-  grid-template-columns: minmax(300px, 37.5%) minmax(0, 1fr);
-}
-.loginBrand {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  position: relative;
-  padding: 110px 56px 70px;
-  background: var(--navy);
-  color: white;
-}
-.loginBrand a {
-  position: absolute;
-  top: 42px;
-  left: 56px;
-  font-size: 24px;
-  font-weight: 700;
-}
-.loginBrand a span {
-  color: var(--tint);
-  font-size: 30px;
-}
-.loginBrand h2 {
-  margin-block: 12px;
-  font-size: clamp(26px, 3vw, 40px);
-  font-weight: 700;
-}
-.loginBrand p {
-  color: var(--tint);
-  line-height: 1.7;
-}
-.loginBrand p:first-child {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-.loginForm {
-  display: grid;
-  align-self: center;
-  justify-self: center;
-  gap: 20px;
-  width: min(464px, calc(100% - 32px));
-  margin-block: 28px;
-  padding: 32px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: white;
-}
-.loginForm h1 {
-  font-size: 27px;
-  font-weight: 700;
-}
-.loginForm p {
-  color: var(--muted);
-  font-size: 14px;
-}
-.loginForm [role="alert"] {
-  color: #a42d36;
-}
-.loginForm label {
-  display: grid;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 700;
-}
-.loginForm input {
-  min-width: 0;
-  min-height: 44px;
-  padding: 8px 11px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  font-weight: 400;
-}
-.loginForm button {
-  width: 100%;
-  min-height: 44px;
-}
-.loginForm button:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
-
 .sidebar {
   display: flex;
   position: sticky;
@@ -717,20 +632,6 @@
 @media (max-width: 720px) {
   .console {
     display: block;
-  }
-  .login {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-  .loginBrand {
-    padding: 64px 20px 22px;
-  }
-  .loginBrand a {
-    top: 14px;
-    left: 20px;
-  }
-  .loginForm {
-    padding: 20px;
   }
   .sidebar {
     position: static;

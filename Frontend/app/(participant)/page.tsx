@@ -7,7 +7,7 @@ export default function Home() {
     <ParticipantShell active="search">
       <section className="page-heading top-page-heading">
         <h1>
-          参加したいイベントを
+          学びたいイベントを
           <br />
           見つけよう
         </h1>

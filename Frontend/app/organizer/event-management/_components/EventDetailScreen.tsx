@@ -13,7 +13,7 @@ import StatusBadge from "./StatusBadge";
 import EventManagementActions from "./EventManagementActions";
 import DetailCard from "./detail/DetailCard";
 export default function EventDetailScreen({ eventId }: { eventId: string }) {
-  const { organization } = useOrganizer();
+  const { organization, canEditEvents } = useOrganizer();
   const {
     data: event,
     error,
@@ -22,13 +22,18 @@ export default function EventDetailScreen({ eventId }: { eventId: string }) {
   if (!event) return <ApiState error={error} retry={reload} />;
   return (
     <div className="space-y-8">
+      <PageTitle title="イベント管理" description="イベントの作成・申込状況を管理します" />
       <Link href="/organizer/event-management" className="underline">
         イベント一覧へ
       </Link>
-      <PageTitle title={event.title}>
-        <StatusBadge status={eventView(event).status} />
-      </PageTitle>
-      <EventManagementActions event={eventView(event)} onChanged={reload} />
+      <div className="space-y-4 rounded-xl border border-ol-neutral-primary bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-bold">{event.title}</h2>
+          <StatusBadge status={eventView(event).status} />
+        </div>
+        <p className="text-sm text-fg-neutral-secondary">イベント情報を確認・編集します</p>
+        <EventManagementActions event={eventView(event)} onChanged={reload} canEdit={canEditEvents} />
+      </div>
       <DetailCard title="基本情報">
         <dl className="space-y-3">
           {[

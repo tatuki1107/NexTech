@@ -5,6 +5,7 @@ const uuid = "[0-9a-fA-F-]{36}";
 export function isOrganizerEndpoint(path: string, method: string): boolean {
   const rules: Array<[string, RegExp]> = [
     ["GET", /^me\/organizers$/],
+    ["POST", new RegExp(`^organizers/${uuid}/invitations$`)],
     ["POST", /^organizers$/],
     ["PATCH", new RegExp(`^organizers/${uuid}$`)],
     ["GET|POST", new RegExp(`^organizers/${uuid}/events$`)],
@@ -26,11 +27,11 @@ export function isOrganizerEndpoint(path: string, method: string): boolean {
 }
 
 export function isAdminEndpoint(path: string, method: string): boolean {
-  if (method === "POST") return path === "admin/reviews";
+  if (method === "POST") return /^admin\/(reviews|review-starts)$/.test(path);
   if (method === "PATCH")
     return new RegExp(`^admin/(events|organizers)/${uuid}/status$`).test(path);
   return method === "GET" && (
-    /^admin\/moderation-actions$/.test(path) ||
+    /^admin\/(moderation-actions|review-queue)$/.test(path) ||
     /^admin\/analytics\/(monthly-participants|breakdown)$/.test(path) ||
     new RegExp(`^admin/(events|organizers|registrations)/${uuid}/history$`).test(path) ||
     new RegExp(`^admin/(events|organizers|registrations)(/${uuid})?$`).test(path)
@@ -39,7 +40,9 @@ export function isAdminEndpoint(path: string, method: string): boolean {
 
 export function isParticipantEndpoint(path: string, method: string): boolean {
   const rules: Array<[string, RegExp]> = [
-    ["POST", /^auth\/(signup|login|refresh|logout)$/],
+    ["POST", /^auth\/(signup|login|refresh|logout|password-reset\/(request|confirm))$/],
+    ["POST", /^organizer-invitations\/accept$/],
+    ["GET|PATCH", /^me\/privacy-settings$/],
     ["GET", /^(categories|tags|events|me)$/],
     ["PATCH", /^me$/],
     ["GET", new RegExp(`^(events|organizers)/${uuid}$`)],
@@ -127,20 +130,18 @@ export async function proxyParticipantApi(
     const outgoing = new Headers({ "cache-control": "private, no-store" });
     const secure =
       url.protocol === "https:" || process.env.NODE_ENV === "production";
-    const accessCookie = (token: string, age: number) =>
-      `${ACCESS_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure ? "; Secure" : ""}`;
+    const accessCookie = (token: string, age?: number) =>
+      `${ACCESS_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax${age === undefined ? "" : "; Max-Age=" + age}${secure ? "; Secure" : ""}`;
     if (path.startsWith("auth/")) {
-      for (const cookie of upstream.headers.getSetCookie()) {
-        if (cookie.startsWith(`${REFRESH_COOKIE}=`))
-          outgoing.append("set-cookie", cookie);
-      }
+      const refreshCookies = upstream.headers.getSetCookie().filter((cookie) => cookie.startsWith(`${REFRESH_COOKIE}=`));
+      for (const cookie of refreshCookies) outgoing.append("set-cookie", cookie);
       if (
         (path === "auth/refresh" && upstream.status === 401) ||
-        (path === "auth/logout" && upstream.ok)
+        ((path === "auth/logout" || path === "auth/password-reset/confirm") && upstream.ok)
       ) {
         outgoing.append("set-cookie", accessCookie("", 0));
       }
-      if (upstream.ok && path !== "auth/logout") {
+      if (upstream.ok && /^auth\/(signup|login|refresh)$/.test(path)) {
         const payload: unknown = await upstream.json();
         if (
           !payload ||
@@ -159,7 +160,8 @@ export async function proxyParticipantApi(
           );
         }
         const { accessToken, ...data } = payload.data;
-        outgoing.append("set-cookie", accessCookie(accessToken, 900));
+        const sessionOnly = refreshCookies.some((cookie) => !/;\s*Max-Age=/i.test(cookie));
+        outgoing.append("set-cookie", accessCookie(accessToken, sessionOnly ? undefined : 900));
         return Response.json(
           { data },
           { status: upstream.status, headers: outgoing },
@@ -168,6 +170,8 @@ export async function proxyParticipantApi(
     }
     if (upstream.status === 204)
       return new Response(null, { status: 204, headers: outgoing });
+    if (upstream.status === 503 && (path.includes("password-reset") || path.endsWith("/invitations")))
+      return error(503, "SERVICE_UNAVAILABLE", "メール送信サービスを利用できません。時間をおいて再度お試しください。");
     if (upstream.status >= 500)
       return error(
         502,

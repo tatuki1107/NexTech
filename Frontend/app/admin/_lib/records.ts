@@ -248,6 +248,7 @@ export function getHistory(query: string, signal: AbortSignal) {
 }
 export function actionLabel(row: ModerationRecord) {
   if (row.action === "reviewed") return "確認済み";
+  if (row.action === "review_started") return "確認開始";
   if (row.targetType === "event" && row.action === "draft") return "公開停止";
   const statuses: Record<string, string> =
     SECTIONS[TARGET_SECTIONS[row.targetType]].statuses;

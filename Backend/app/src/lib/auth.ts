@@ -12,6 +12,7 @@ export type CurrentUser = {
   avatarUrl: string | null;
   status: string;
   roles: Role[];
+  credentialVersion?: number;
 };
 
 type JwtPayload = {
@@ -21,6 +22,7 @@ type JwtPayload = {
   aud: string;
   iat: number;
   exp: number;
+  ver?: number;
 };
 const encoder = new TextEncoder();
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
@@ -41,7 +43,7 @@ const getJwtKey = () =>
     ["sign", "verify"],
   );
 
-export const createAccessToken = async (userId: string): Promise<string> => {
+export const createAccessToken = async (userId: string, credentialVersion = 0): Promise<string> => {
   const now = Math.floor(Date.now() / 1000);
   const header = base64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payload = base64Url(
@@ -51,6 +53,7 @@ export const createAccessToken = async (userId: string): Promise<string> => {
       iss: env.JWT_ISSUER,
       aud: env.JWT_AUDIENCE,
       iat: now,
+      ver: credentialVersion,
       exp: now + ACCESS_TOKEN_TTL_SECONDS,
     } satisfies JwtPayload),
   );
@@ -128,12 +131,12 @@ export const getCurrentUser = async (
   const claims = await verifyAccessToken(authorization.slice(7));
   const rows = await sqlClient`
     SELECT u.id,u.email,u.display_name AS "displayName",u.full_name AS "fullName",
-      u.profile_text AS "profileText",u.avatar_url AS "avatarUrl",u.status,
+      u.profile_text AS "profileText",u.avatar_url AS "avatarUrl",u.status,u.credential_version AS "credentialVersion",
       COALESCE(array_agg(ur.role_code) FILTER (WHERE ur.role_code IS NOT NULL),'{}') AS roles
     FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id WHERE u.id=${claims.sub} AND u.deleted_at IS NULL
     GROUP BY u.id`;
   const user = rows[0] as CurrentUser | undefined;
-  if (!user || user.status !== "active")
+  if (!user || user.status !== "active" || (user.credentialVersion ?? 0) !== (claims.ver ?? 0))
     throw authRequired("アカウントを利用できません");
   return user;
 };
@@ -142,7 +145,7 @@ export const requireRole = (user: CurrentUser, role: Role): void => {
   if (!user.roles.includes(role)) throw forbidden();
 };
 
-const randomToken = (): string =>
+export const randomToken = (): string =>
   base64Url(crypto.getRandomValues(new Uint8Array(32)));
 export const hashToken = async (token: string): Promise<string> => {
   const digest = await crypto.subtle.digest("SHA-256", encoder.encode(token));
@@ -153,14 +156,19 @@ export const createRefreshSession = async (
   userId: string,
   userAgent?: string | null,
   ipAddress?: string | null,
-  familyId = crypto.randomUUID(),
+  options: { persistent?: boolean; credentialVersion?: number } = {},
 ): Promise<{ token: string; sessionId: string; familyId: string }> => {
+  const familyId = crypto.randomUUID();
+  const credentialVersion = options.credentialVersion ?? 0;
+  const persistent = options.persistent ?? true;
   const token = randomToken();
   const tokenHash = await hashToken(token);
   const [session] = await sqlClient`INSERT INTO auth_sessions
-    (user_id,family_id,token_hash,expires_at,user_agent,ip_address)
-    VALUES (${userId},${familyId},${tokenHash},now()+interval '30 days',${userAgent ?? null},${ipAddress ?? null})
+    (user_id,family_id,token_hash,expires_at,user_agent,ip_address,credential_version,persistent)
+    SELECT id,${familyId},${tokenHash},now()+interval '30 days',${userAgent ?? null},${ipAddress ?? null},credential_version,${persistent}
+    FROM users WHERE id=${userId} AND credential_version=${credentialVersion} AND status='active' AND deleted_at IS NULL
     RETURNING id`;
+  if (!session) throw authRequired("ログインからやり直してください。");
   return { token, sessionId: session.id as string, familyId };
 };
 
@@ -168,7 +176,7 @@ export const rotateRefreshSession = async (
   token: string,
   userAgent?: string | null,
   ipAddress?: string | null,
-): Promise<{ token: string; accessToken: string; user: CurrentUser }> => {
+): Promise<{ token: string; accessToken: string; user: CurrentUser; persistent: boolean }> => {
   const tokenHash = await hashToken(token);
   const result = await sqlClient.begin(async (tx) => {
     const [current] =
@@ -184,21 +192,22 @@ export const rotateRefreshSession = async (
     const newToken = randomToken();
     const newHash = await hashToken(newToken);
     const [replacement] = await tx`INSERT INTO auth_sessions
-      (user_id,family_id,token_hash,expires_at,user_agent,ip_address)
-      VALUES (${current.user_id},${current.family_id},${newHash},now()+interval '30 days',${userAgent ?? null},${ipAddress ?? null}) RETURNING id`;
+      (user_id,family_id,token_hash,expires_at,user_agent,ip_address,credential_version,persistent)
+      VALUES (${current.user_id},${current.family_id},${newHash},now()+interval '30 days',${userAgent ?? null},${ipAddress ?? null},${current.credential_version},${current.persistent}) RETURNING id`;
     await tx`UPDATE auth_sessions SET revoked_at=now(),last_used_at=now(),replaced_by_id=${replacement.id} WHERE id=${current.id}`;
     const rows =
       await tx`SELECT u.id,u.email,u.display_name AS "displayName",u.full_name AS "fullName",
-      u.profile_text AS "profileText",u.avatar_url AS "avatarUrl",u.status,
+      u.profile_text AS "profileText",u.avatar_url AS "avatarUrl",u.status,u.credential_version AS "credentialVersion",
       COALESCE(array_agg(ur.role_code) FILTER (WHERE ur.role_code IS NOT NULL),'{}') AS roles
       FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id WHERE u.id=${current.user_id} AND u.deleted_at IS NULL GROUP BY u.id`;
     const user = rows[0] as CurrentUser | undefined;
-    if (!user || user.status !== "active")
+    if (!user || user.status !== "active" || (user.credentialVersion ?? 0) !== current.credential_version)
       throw authRequired("アカウントを利用できません");
     return {
       reused: false as const,
       token: newToken,
-      accessToken: await createAccessToken(user.id),
+      accessToken: await createAccessToken(user.id, user.credentialVersion),
+      persistent: current.persistent === true,
       user,
     };
   });
@@ -216,7 +225,7 @@ export const revokeRefreshSession = async (
 
 export const authResponse = async (user: CurrentUser) => ({
   data: {
-    accessToken: await createAccessToken(user.id),
+    accessToken: await createAccessToken(user.id, user.credentialVersion),
     tokenType: "Bearer",
     expiresIn: ACCESS_TOKEN_TTL_SECONDS,
     user: toPublicUser(user),

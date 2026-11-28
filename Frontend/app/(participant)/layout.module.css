@@ -934,8 +934,8 @@
   font-size: 30px;
 }
 .participant :global(.brand) {
-  gap: 1px;
-  font-size: 29px;
+  gap: 8px;
+  font-size: 24px;
 }
 .participant :global(.top-page-heading) {
   padding-top: 11px;

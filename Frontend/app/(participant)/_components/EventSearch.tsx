@@ -10,7 +10,6 @@ import { matchesEventFilters, quickDateLabel, type EventFilters } from "../_lib/
 import { formatEventDate } from "../_lib/event-detail";
 import { tokyoDate } from "@/app/_lib/calendar-date";
 import {
-  DEFAULT_EVENT_FILTERS,
   readEventSearchQuery,
   updateEventSearchQuery,
 } from "../_lib/event-search-query";
@@ -21,6 +20,7 @@ import {
 import { EventCard } from "@/app/(participant)/_components/EventCard";
 import { EventQuickFilter } from "./EventQuickFilter";
 import { EventFormatOptions } from "./EventFormatOptions";
+import ParticipantStatus from "./ParticipantStatus";
 
 type ApiEvent = {
   tagNames?: string[];
@@ -216,13 +216,6 @@ export function EventSearch() {
     setLocation("すべて");
     setAppliedSort(advancedSort);
     closeAdvancedSearch();
-  };
-  const resetAppliedSearch = () => {
-    updateAppliedSearch(DEFAULT_EVENT_FILTERS);
-    setTag("すべて");
-    setLocation("すべて");
-    setAppliedSort("おすすめ");
-    keywordInput.current?.focus();
   };
 
   const activeConditions: {
@@ -517,13 +510,9 @@ export function EventSearch() {
               />
             ))}
           </div>
-        ) : events.length > 0 ? (
-          <div className="empty-state search-empty-state">
-            <p role="status">検索条件に一致するイベントがありません。</p>
-            <button type="button" className="reset-filter-button" onClick={resetAppliedSearch}>
-              検索条件をクリア
-            </button>
-          </div>
+        ) : events.length > 0 || activeConditions.length > 0 ? (
+          <ParticipantStatus kind="search" detail="条件を変更してもう一度検索してください。"
+            action="検索条件を変更" onAction={() => keywordInput.current?.focus()} />
         ) : (
           <p className="empty-state">
             現在、おすすめできるイベントはありません。
