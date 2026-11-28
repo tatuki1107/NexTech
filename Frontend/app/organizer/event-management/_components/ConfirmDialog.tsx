@@ -16,11 +16,12 @@ type ConfirmDialogProps = {
   children?: ReactNode;
   isBusy?: boolean;
   isConfirmDisabled?: boolean;
+  className?: string;
 };
 
 export default function ConfirmDialog({
   isOpen, title, description, confirmLabel, cancelLabel, onConfirm, onCancel,
-  appearance, children, isBusy = false, isConfirmDisabled = false,
+  appearance, children, isBusy = false, isConfirmDisabled = false, className = "",
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -47,9 +48,9 @@ export default function ConfirmDialog({
         event.preventDefault();
         if (!isBusy) onCancel();
       }}
-      className={appearance
+      className={(appearance
         ? "m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[600px] overflow-auto rounded-xl bg-white p-6 backdrop:bg-[#0f1b32]/50 sm:p-9" + (stackActions ? " sm:max-w-[360px]" : "")
-        : "m-auto w-[calc(100%-32px)] max-w-md rounded-xl p-6 backdrop:bg-black/40"}
+        : "m-auto w-[calc(100%-32px)] max-w-md rounded-xl p-6 backdrop:bg-black/40") + " " + className}
     >
       {appearance && <div className={styles.resultIcon + " mx-auto mb-4 " + (appearance.tone === "danger" ? styles.dangerIcon : "")}>{appearance.icon}</div>}
       <h2 id={titleId} className={(appearance ? "text-center text-2xl " : "text-lg ") + "font-bold text-fg-neutral-primary"}>{title}</h2>

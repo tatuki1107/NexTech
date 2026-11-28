@@ -114,7 +114,8 @@ export default function AdminShell({
         </Link>
         <nav aria-label="管理者メニュー">
           {NAVIGATION.map(({ href, label, Icon }) => {
-            const active = pathname === href || pathname.startsWith(href + "/");
+            const active = pathname === href || pathname.startsWith(href + "/") ||
+              (href === "/admin/reviews" && pathname.startsWith("/admin/event-reports/"));
             return (
               <Link
                 key={href}

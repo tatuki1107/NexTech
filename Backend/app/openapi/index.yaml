@@ -106,6 +106,35 @@ paths:
         "401":
           $ref: "#/components/responses/AuthRequiredError"
   "/organizers/{organizerId}/invitations":
+    get:
+      tags: [Organizer]
+      summary: 送信済みの組織招待の一覧
+      parameters:
+        - { in: path, name: organizerId, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: status, schema: { type: string, enum: [pending, expired, accepted, revoked] } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: perPage, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200":
+          description: 招待とページ情報
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        email: { type: string, format: email }
+                        role: { type: string, enum: [editor, viewer] }
+                        status: { type: string, enum: [pending, expired, accepted, revoked] }
+                        sentAt: { type: string, format: date-time }
+                        expiresAt: { type: string, format: date-time }
+                  pagination: { type: object, properties: { page: { type: integer }, perPage: { type: integer }, total: { type: integer } } }
+        "403": { $ref: "#/components/responses/ForbiddenError" }
     post:
       tags: [Organizer]
       summary: 組織への招待メールを送信
@@ -146,6 +175,159 @@ paths:
           $ref: "#/components/responses/ConflictError"
         "503":
           description: メール送信サービスが利用できない
+
+  "/organizers/{organizerId}/invitations/{invitationId}/resend":
+    parameters:
+      - { in: path, name: organizerId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: invitationId, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [Organizer]
+      summary: 招待を再送し以前の参加リンクを無効にする
+      responses:
+        "204": { description: 再送済み }
+        "403": { $ref: "#/components/responses/ForbiddenError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "409": { $ref: "#/components/responses/ConflictError" }
+        "503": { description: メール送信サービスが利用できない }
+  "/organizers/{organizerId}/invitations/{invitationId}":
+    parameters:
+      - { in: path, name: organizerId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: invitationId, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [Organizer]
+      summary: 参加前の招待を取り消し参加リンクを無効にする
+      responses:
+        "204": { description: 取り消し済み }
+        "403": { $ref: "#/components/responses/ForbiddenError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "409": { $ref: "#/components/responses/ConflictError" }
+  "/events/{eventId}/reports":
+    post:
+      summary: 公開イベントの問題をサービス運営へ通報
+      parameters:
+        - { in: path, name: eventId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestId, reason]
+              properties:
+                requestId: { type: string, format: uuid }
+                reason: { type: string, enum: [misleading, inappropriate, safety, other] }
+                details: { type: string, maxLength: 500 }
+      responses:
+        "201":
+          description: 通報を受理
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { id: { type: string, format: uuid } } } } }
+        "401": { $ref: "#/components/responses/AuthRequiredError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "409": { $ref: "#/components/responses/ConflictError" }
+        "429": { description: 送信頻度の上限 }
+  "/admin/event-reports/{eventId}":
+    get:
+      tags: [Admin]
+      summary: イベントに対する通報と対応記録の取得
+      parameters:
+        - { in: path, name: eventId, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: perPage, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200":
+          description: 対象イベント、ページ情報と通報一覧
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      event:
+                        type: object
+                        properties:
+                          id: { type: string, format: uuid }
+                          title: { type: string }
+                          status: { type: string }
+                          isPublic: { type: boolean }
+                          organizer: { type: string }
+                          startAt: { type: string, format: date-time }
+                          endAt: { type: string, format: date-time }
+                      reports:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: string, format: uuid }
+                            reason: { type: string, enum: [misleading, inappropriate, safety, other] }
+                            details: { type: string }
+                            status: { type: string, enum: [pending, reviewing, reviewed] }
+                            reporterReference: { type: string, nullable: true }
+                            reviewNote: { type: string, nullable: true }
+                            createdAt: { type: string, format: date-time }
+                            reviewedAt: { type: string, format: date-time, nullable: true }
+                  pagination: { type: object, properties: { page: { type: integer }, perPage: { type: integer }, total: { type: integer } } }
+        "403": { $ref: "#/components/responses/ForbiddenError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+  "/admin/event-reports/{eventId}/{reportId}":
+    patch:
+      tags: [Admin]
+      summary: 確認開始または対応メモと確認完了の記録
+      parameters:
+        - { in: path, name: eventId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: reportId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [reviewing, reviewed] }
+                note: { type: string, maxLength: 500, description: 確認完了の場合は必須 }
+      responses:
+        "204": { description: 記録済み }
+        "403": { $ref: "#/components/responses/ForbiddenError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "409": { $ref: "#/components/responses/ConflictError" }
+  /support/contacts:
+    post:
+      summary: 運営へ問い合わせを送信
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestId, category, email, subject, message]
+              properties:
+                requestId: { type: string, format: uuid }
+                category: { type: string, enum: [account, registration, issue, other] }
+                email: { type: string, format: email, maxLength: 254 }
+                subject: { type: string, minLength: 1, maxLength: 80 }
+                message: { type: string, minLength: 1, maxLength: 1000 }
+      responses:
+        "201":
+          description: 運営窓口への送信と受付の記録が完了
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string, format: uuid }
+                      replyEmail: { type: string, format: email }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "409": { $ref: "#/components/responses/ConflictError" }
+        "429": { description: 送信頻度の上限 }
+        "503": { description: 問い合わせ受付またはメールサービスが利用できない }
   /organizer-invitations/accept:
     post:
       tags: [Organizer]
@@ -179,7 +361,9 @@ paths:
   /admin/review-queue:
     get:
       tags: [Admin]
-      summary: 確認・対応が必要なイベントと主催者の一覧
+      summary: 確認・対応が必要な通報、イベントと主催者の一覧
+      parameters:
+        - { in: query, name: reportsOnly, schema: { type: boolean } }
       responses:
         "200":
           description: 対応件数と一覧（最大100件）
@@ -200,7 +384,7 @@ paths:
                           type: object
                           properties:
                             id: { type: string, format: uuid }
-                            type: { type: string, enum: [event, organizer] }
+                            type: { type: string, enum: [event, organizer, report] }
                             title: { type: string }
                             organizer: { type: string }
                             reason: { type: string }

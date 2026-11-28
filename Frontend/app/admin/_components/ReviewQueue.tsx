@@ -2,28 +2,30 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import flow from "@/app/_components/flow-table.module.css";
 import { apiRequest, errorMessage } from "@/app/_lib/api";
 import AdminPageHeader from "./AdminPageHeader";
 import AdminDataState from "./AdminDataState";
 import { useAdminData } from "../_lib/use-admin-data";
 import styles from "../admin.module.css";
 
-type Item = { id: string; type: "event" | "organizer"; title: string; organizer: string; reason: string; started: boolean };
+type Item = { id: string; type: "event" | "organizer" | "report"; title: string; organizer: string; reason: string; started: boolean };
 type Queue = { pending: number; inProgress: number; completedToday: number; items: Item[] };
 
-async function load(signal: AbortSignal) {
-  return (await apiRequest<{ data: Queue }>("/admin/review-queue", { signal })).data;
-}
-
 export default function ReviewQueue() {
+  const [reportsOnly, setReportsOnly] = useState(false);
+  const load = useCallback(async (signal: AbortSignal) => {
+    const suffix = reportsOnly ? "?reportsOnly=true" : "";
+    return (await apiRequest<{ data: Queue }>("/admin/review-queue" + suffix, { signal })).data;
+  }, [reportsOnly]);
   const { result, reload } = useAdminData(load);
   const router = useRouter();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
   async function start(item: Item) {
-    if (busy) return;
+    if (busy || item.type === "report") return;
     setBusy(item.id);
     setError("");
     try {
@@ -51,8 +53,12 @@ export default function ReviewQueue() {
             </dl>
             <section className={styles.card}>
               <div className={styles.cardHeading}>
-                <div><h2>確認が必要な項目</h2><p>未確認の公開イベント、情報更新、新規主催者を表示しています。</p></div>
+                <div><h2>確認が必要な項目</h2><p>イベントの通報、情報更新、新規主催者などを確認します。</p></div>
                 <Link className={styles.button} href="/admin/history">すべての履歴</Link>
+              </div>
+              <div className={flow.filters} role="group" aria-label="要対応項目の種類">
+                <button aria-pressed={!reportsOnly} type="button" onClick={() => setReportsOnly(false)}>すべて</button>
+                <button aria-pressed={reportsOnly} type="button" onClick={() => setReportsOnly(true)}>通報</button>
               </div>
               {error && <p role="alert">{error}</p>}
               {result.data.items.length === 0 ? <AdminDataState message="現在、確認が必要な項目はありません。" /> : (
@@ -61,8 +67,13 @@ export default function ReviewQueue() {
                     <thead><tr><th scope="col">対象</th><th scope="col">主催者</th><th scope="col">理由</th><th scope="col">状態</th><th scope="col">操作</th></tr></thead>
                     <tbody>{result.data.items.map((item) => (
                       <tr key={item.type + item.id}>
-                        <th scope="row">{item.title}</th><td>{item.organizer}</td><td>{item.reason}</td><td>{item.started ? "確認中" : "未対応"}</td>
-                        <td><button className={styles.button} type="button" disabled={!!busy} onClick={() => void start(item)}>{busy === item.id ? "処理中…" : "対応する"}</button></td>
+                        <th scope="row">{item.title}</th><td>{item.organizer}</td><td>{item.reason}</td>
+                        <td><span className={flow.badge + " " + (item.started ? flow.reviewing : flow.unreviewed)}>{item.started ? "確認中" : "未対応"}</span></td>
+                        <td>{item.type === "report" ? (
+                          <Link className={styles.button} href={`/admin/event-reports/${item.id}`}>通報を見る</Link>
+                        ) : (
+                          <button className={styles.button} type="button" disabled={!!busy} onClick={() => void start(item)}>{busy === item.id ? "処理中…" : "対応する"}</button>
+                        )}</td>
                       </tr>
                     ))}</tbody>
                   </table>

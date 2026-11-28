@@ -1,0 +1,37 @@
+
+.surface, .receipt {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  color: var(--color-fg-neutral-primary);
+  font-family: Inter, "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+}
+.surface { padding-top: 9px; }
+.surface h1, .receipt h1 { margin: 0; text-align: center; font-size: 21px; font-weight: 750; line-height: 1.45; }
+.lede { margin: 18px 0 17px; color: #626773; font-size: 13px; line-height: 1.6; }
+.target { padding: 12px 14px; border: 1px solid var(--color-ol-neutral-primary); border-radius: 8px; background: var(--color-bg-neutral-primary); }
+.target strong { display: block; font-size: 14px; }
+.target p { margin-top: 5px; font-size: 13px; color: #626773; }
+.form { margin-top: 17px; display: grid; gap: 14px; }
+.field { display: grid; gap: 7px; font-weight: 700; font-size: 14px; }
+.required, .optional { margin-left: 4px; font-size: 11px; color: var(--color-fg-brand-primary); }
+.optional { color: #626773; }
+.form .control { display: block; width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #d4d8e0; border-radius: 7px; background: white; font-size: 14px; font-weight: 500; }
+.form select.control { appearance: auto; }
+.form textarea.control { min-height: 106px; resize: vertical; }
+.form .control::placeholder { color: #717885; }
+.counter { text-align: right; color: #626773; font-size: 13px; font-weight: 400; }
+.info, .error { margin: 0; padding: 12px 14px; border-radius: 8px; text-align: left; font-size: 13px; line-height: 1.6; background: var(--color-bg-accent-blue); overflow-wrap: anywhere; }
+.error { color: #a42c39; background: #fff0f1; }
+.surface .primary, .receipt .primary { display: grid; place-items: center; width: 100%; min-height: 46px; padding: 8px 14px; border: 0; border-radius: 8px; text-align: center; background: var(--color-fg-brand-primary); color: white; font-size: 14px; font-weight: 720; cursor: pointer; }
+.primary:disabled { opacity: .6; cursor: wait; }
+.receipt { padding-top: 18px; display: grid; gap: 16px; justify-items: center; text-align: center; }
+.receipt h1 { font-size: 24px; margin-top: 4px; }
+.receiptDescription { margin: 0; color: #626773; font-size: 13px; line-height: 1.65; }
+.receipt .info { width: 100%; }
+.receiptNumber { font-size: 11px; overflow-wrap: anywhere; }
+.resultIcon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; color: var(--color-fg-brand-primary); background: var(--color-bg-accent-blue); }
+.surface .alternate { display: inline-block; margin-top: 20px; color: var(--color-fg-brand-primary); text-decoration: underline; }
+.reportEntry { margin-top: 14px; border-top: 1px solid var(--color-ol-neutral-primary); }
+.reportEntry a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; color: #626773; text-decoration: underline; text-underline-offset: 3px; }
+.reportEntry svg { font-size: 17px; }

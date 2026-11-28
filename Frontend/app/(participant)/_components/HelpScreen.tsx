@@ -12,7 +12,7 @@ const questions = [
   { title: "主催者への連絡方法", answer: "イベント詳細に記載されている主催者情報と連絡方法をご確認ください。", href: "/", link: "イベントを探す" },
 ];
 
-export default function HelpScreen({ supportUrl }: { supportUrl: string | null }) {
+export default function HelpScreen() {
   const [search, setSearch] = useState("");
   const matching = questions.filter(({ title, answer }) => (title + answer).includes(search.trim()));
   return (
@@ -37,9 +37,9 @@ export default function HelpScreen({ supportUrl }: { supportUrl: string | null }
       <section className={styles.section}>
         <div className={styles.notice}>
           <h2>解決しない場合</h2>
-          <p>{supportUrl ? "お問い合わせフォームからご連絡ください。" : "お問い合わせフォームは準備中です。"}</p>
+          <p>お問い合わせフォームからご連絡ください。</p>
         </div>
-        {supportUrl && <a className={styles.outlineButton} href={supportUrl}>お問い合わせフォームへ</a>}
+        <Link className={styles.outlineButton} href="/help/contact">お問い合わせフォームへ</Link>
       </section>
     </section>
   );

@@ -12,7 +12,7 @@ test("OpenAPI defines every MVP operation and refresh", async () => {
   const operationCount = Object.values(specification.paths)
     .flatMap((item) => Object.keys(item))
     .filter((method) => methods.has(method)).length;
-  expect(operationCount).toBe(69);
+  expect(operationCount).toBe(76);
   expect(specification.paths["/auth/refresh"]?.post).toBeDefined();
   expect(
     specification.servers.some(

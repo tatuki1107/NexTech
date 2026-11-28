@@ -17,6 +17,7 @@ type ParticipantShellProps = {
   children: ReactNode;
   title?: string;
   showBack?: boolean;
+  backHref?: string;
 };
 
 const navigationItems: Array<{
@@ -45,6 +46,7 @@ export function ParticipantShell({
   children,
   title,
   showBack = false,
+  backHref,
 }: ParticipantShellProps) {
   const router = useRouter();
   const { unreadCount } = useParticipant();
@@ -54,9 +56,10 @@ export function ParticipantShell({
         {showBack ? (
           <Link
             className="back-link"
-            href="/"
-            replace
+            href={backHref ?? "/"}
+            replace={!backHref}
             onNavigate={(event) => {
+              if (backHref) return;
               const { navigation } = window as Window & { navigation?: { canGoBack: boolean } };
               if (!(navigation?.canGoBack ?? window.history.length > 1)) return;
               event.preventDefault();

@@ -35,13 +35,24 @@ export function createAccountLink(path: string, value: string) {
   return url.toString();
 }
 
-export async function sendAccountMail(message: { to: string; subject: string; text: string; kind: "password-reset" | "organizer-invite" }) {
+export async function sendAccountMail(message: {
+  to: string;
+  subject: string;
+  text: string;
+  kind: "password-reset" | "organizer-invite" | "support-contact";
+  replyTo?: string;
+  idempotencyKey?: string;
+}) {
   const { endpoint, token } = requireAccountMail();
   let response: Response;
   try {
     response = await fetch(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer " + token },
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + token,
+        ...(message.idempotencyKey ? { "idempotency-key": message.idempotencyKey } : {}),
+      },
       body: JSON.stringify(message),
       signal: AbortSignal.timeout(8_000),
       redirect: "error",

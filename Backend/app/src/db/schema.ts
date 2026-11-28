@@ -98,6 +98,7 @@ export const organizerInvitations = pgTable("organizer_invitations", {
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     deliveredAt: timestamp("delivered_at", { withTimezone: true }),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
 }, (table) => [
     check("organizer_invitation_role_valid", sql`${table.memberRole} in ('editor', 'viewer')`),
     index("organizer_invitation_email_index").on(table.organizerId, table.email),
@@ -506,6 +507,34 @@ export const organizerInvitations = pgTable("organizer_invitations", {
         ),
     ],
     );
+
+
+export const eventReports = pgTable("event_reports", {
+  id: uuid("id").primaryKey(),
+  eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
+  reason: varchar("reason", { length: 24 }).notNull(),
+  details: text("details").notNull(),
+  status: varchar("status", { length: 16 }).notNull().default("pending"),
+  reviewNote: text("review_note"),
+  reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("event_report_reason_valid", sql`${table.reason} in ('misleading','inappropriate','safety','other')`),
+  check("event_report_status_valid", sql`${table.status} in ('pending','reviewing','reviewed')`),
+  index("event_reports_event_status_index").on(table.eventId, table.status, table.createdAt),
+]);
+
+export const supportContacts = pgTable("support_contacts", {
+  id: uuid("id").primaryKey(),
+  category: varchar("category", { length: 24 }).notNull(),
+  replyEmail: varchar("reply_email", { length: 254 }).notNull(),
+  subject: varchar("subject", { length: 80 }).notNull(),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+});
 
 export const authSessions = pgTable("auth_sessions", {
         credentialVersion: integer("credential_version").notNull().default(0),

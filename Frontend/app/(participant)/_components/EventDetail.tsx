@@ -1,3 +1,6 @@
+import Link from "next/link";
+import FlagOutlined from "@mui/icons-material/FlagOutlined";
+import flow from "./participant-feedback.module.css";
 import { BookmarkButton } from "@/app/(participant)/_components/BookmarkButton";
 import { EventAction } from "@/app/(participant)/_components/EventAction";
 import { EventImage } from "@/app/(participant)/_components/EventImage";
@@ -135,6 +138,14 @@ export function EventDetail({
                 参加URLを開く
               </a>
             </section>
+          )}
+          {!event.isArchived && (
+            <>
+              <section className="description-block"><h2>主催者</h2><p>{event.organizerName}</p></section>
+              <section className={flow.reportEntry}>
+                <Link href={`/events/${encodeURIComponent(event.id)}/report`}><FlagOutlined aria-hidden="true" />このイベントを通報する</Link>
+              </section>
+            </>
           )}
         </div>
       </article>

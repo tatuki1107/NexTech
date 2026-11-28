@@ -55,8 +55,7 @@ export default function InviteMember() {
             <div className={styles.info}><p>権限：{sent.role === "editor" ? "編集者" : "閲覧者"}</p><p>有効期限：{formatDate(sent.expiresAt)}（JST）</p></div>
             {error && <p role="alert" className={styles.formError}>{error}</p>}
             <div className={styles.actions}>
-              <button type="button" className={styles.secondary} onClick={() => void send(sent.email, sent.role)}
-                disabled={isSending}>{isSending ? "送信中…" : "招待を再送"}</button>
+              <Link className={styles.secondary} href={"/organizer/settings/invitations?resend=" + sent.id}>招待を再送</Link>
               <Link className={styles.primary} href={settings}>メンバー一覧へ</Link>
             </div>
           </AlignmentResult>

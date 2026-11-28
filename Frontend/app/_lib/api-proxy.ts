@@ -5,7 +5,9 @@ const uuid = "[0-9a-fA-F-]{36}";
 export function isOrganizerEndpoint(path: string, method: string): boolean {
   const rules: Array<[string, RegExp]> = [
     ["GET", /^me\/organizers$/],
-    ["POST", new RegExp(`^organizers/${uuid}/invitations$`)],
+    ["GET|POST", new RegExp(`^organizers/${uuid}/invitations$`)],
+    ["POST", new RegExp(`^organizers/${uuid}/invitations/${uuid}/resend$`)],
+    ["DELETE", new RegExp(`^organizers/${uuid}/invitations/${uuid}$`)],
     ["POST", /^organizers$/],
     ["PATCH", new RegExp(`^organizers/${uuid}$`)],
     ["GET|POST", new RegExp(`^organizers/${uuid}/events$`)],
@@ -29,9 +31,11 @@ export function isOrganizerEndpoint(path: string, method: string): boolean {
 export function isAdminEndpoint(path: string, method: string): boolean {
   if (method === "POST") return /^admin\/(reviews|review-starts)$/.test(path);
   if (method === "PATCH")
-    return new RegExp(`^admin/(events|organizers)/${uuid}/status$`).test(path);
+    return new RegExp(`^admin/(events|organizers)/${uuid}/status$`).test(path) ||
+      new RegExp(`^admin/event-reports/${uuid}/${uuid}$`).test(path);
   return method === "GET" && (
     /^admin\/(moderation-actions|review-queue)$/.test(path) ||
+    new RegExp(`^admin/event-reports/${uuid}$`).test(path) ||
     /^admin\/analytics\/(monthly-participants|breakdown)$/.test(path) ||
     new RegExp(`^admin/(events|organizers|registrations)/${uuid}/history$`).test(path) ||
     new RegExp(`^admin/(events|organizers|registrations)(/${uuid})?$`).test(path)
@@ -46,7 +50,8 @@ export function isParticipantEndpoint(path: string, method: string): boolean {
     ["GET", /^(categories|tags|events|me)$/],
     ["PATCH", /^me$/],
     ["GET", new RegExp(`^(events|organizers)/${uuid}$`)],
-    ["POST", new RegExp(`^events/${uuid}/registrations$`)],
+    ["POST", new RegExp(`^events/${uuid}/(registrations|reports)$`)],
+    ["POST", /^support\/contacts$/],
     ["DELETE", new RegExp(`^events/${uuid}/registration$`)],
     [
       "GET",
@@ -170,7 +175,7 @@ export async function proxyParticipantApi(
     }
     if (upstream.status === 204)
       return new Response(null, { status: 204, headers: outgoing });
-    if (upstream.status === 503 && (path.includes("password-reset") || path.endsWith("/invitations")))
+    if (upstream.status === 503 && (path.includes("password-reset") || path.includes("/invitations") || path === "support/contacts"))
       return error(503, "SERVICE_UNAVAILABLE", "メール送信サービスを利用できません。時間をおいて再度お試しください。");
     if (upstream.status >= 500)
       return error(

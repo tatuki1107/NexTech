@@ -11,7 +11,7 @@ async function requireAdmin(authorization: string | undefined) {
 }
 
 export const adminReviewQueue = new Elysia({ prefix: "/admin" })
-  .get("/review-queue", async ({ headers }) => {
+  .get("/review-queue", async ({ headers, query }) => {
     await requireAdmin(headers.authorization);
     const [data] = await sqlClient`
       WITH targets AS (
@@ -33,16 +33,27 @@ export const adminReviewQueue = new Elysia({ prefix: "/admin" })
           ORDER BY m.created_at DESC,id DESC LIMIT 1
         ) latest ON true
         WHERE latest.action IS DISTINCT FROM 'reviewed'
+        UNION ALL
+        SELECT 'report',e.id,e.title,COALESCE(o.display_name,o.name),
+          'イベントの通報（'||count(*)||'件）', max(r.created_at), bool_and(r.status='reviewing')
+        FROM event_reports r JOIN events e ON e.id=r.event_id JOIN organizers o ON o.id=e.organizer_id
+        WHERE r.status<>'reviewed' GROUP BY e.id,o.id
       )
       SELECT count(*) FILTER (WHERE NOT started)::int AS pending,
         count(*) FILTER (WHERE started)::int AS "inProgress",
         (SELECT count(*)::int FROM moderation_actions
           WHERE action<>'review_started'
-          AND created_at >= (date_trunc('day',now() AT TIME ZONE 'Asia/Tokyo') AT TIME ZONE 'Asia/Tokyo')) AS "completedToday",
+          AND created_at >= (date_trunc('day',now() AT TIME ZONE 'Asia/Tokyo') AT TIME ZONE 'Asia/Tokyo')) +
+        (SELECT count(*)::int FROM event_reports WHERE status='reviewed'
+          AND reviewed_at >= (date_trunc('day',now() AT TIME ZONE 'Asia/Tokyo') AT TIME ZONE 'Asia/Tokyo')) AS "completedToday",
         COALESCE((SELECT jsonb_agg(to_jsonb(r)) FROM
-          (SELECT id,type,title,organizer,reason,started FROM pending ORDER BY started DESC,changed DESC,id LIMIT 100) r),'[]'::jsonb) AS items
+          (SELECT id,type,title,organizer,reason,started FROM pending
+            WHERE NOT ${query.reportsOnly ?? false} OR type='report'
+            ORDER BY (type='report') DESC,started DESC,changed DESC,id LIMIT 100) r),'[]'::jsonb) AS items
       FROM pending`;
     return { data };
+  }, {
+    query: t.Object({ reportsOnly: t.Optional(t.BooleanString()) }),
   })
   .post("/review-starts", async ({ body, headers, set }) => {
     const actor = await requireAdmin(headers.authorization);

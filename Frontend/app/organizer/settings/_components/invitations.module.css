@@ -1,0 +1,18 @@
+
+.card { border: 1px solid var(--color-ol-neutral-primary); border-radius: 11px; background: white; }
+.heading { padding: 19px 22px 15px; }
+.heading h2 { font-size: 19px; font-weight: 750; }
+.heading p { margin-top: 4px; font-size: 13px; color: #626773; }
+.tableScroll { overflow: auto; }
+.table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; font-size: 13px; }
+.table thead { background: var(--color-bg-neutral-primary); font-size: 12px; color: #626773; }
+.table th, .table td { padding: 12px 14px; }
+.table :is(th, td):first-child { padding-left: 22px; }
+.table :is(th, td):last-child { padding-right: 17px; }
+.table tbody tr { border-top: 1px solid var(--color-ol-neutral-primary); height: 59px; }
+.table tbody th { font-weight: 550; }
+.actions { display: flex; flex-wrap: nowrap; gap: 6px; }
+.actions button { min-height: 36px; padding: 5px 10px; border: 1px solid #d9dde6; border-radius: 7px; background: white; font-weight: 700; }
+.actions button:disabled { opacity: .5; cursor: wait; }
+.dialog { max-width: 560px; padding: 30px clamp(18px, 4vw, 32px) 32px; }
+.empty { padding: 30px 22px; color: #626773; font-size: 14px; }

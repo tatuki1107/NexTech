@@ -22,6 +22,8 @@ import { recommendationRoutes } from "./routes/recommendations";
 import { adminOperationsRoutes } from "./routes/admin-operations";
 import { adminAnalyticsRoutes } from "./routes/admin-analytics";
 import { adminReviewQueue } from "./routes/admin-review-queue";
+import { eventReportRoutes } from "./routes/event-reports";
+import { supportContactRoutes } from "./routes/support-contact";
 import { organizerWorkspaceRoutes } from "./routes/organizer-workspace";
 
 export const createApp = () =>
@@ -106,7 +108,9 @@ export const createApp = () =>
         .use(adminRoutes)
         .use(adminOperationsRoutes)
         .use(adminAnalyticsRoutes)
-        .use(adminReviewQueue),
+        .use(adminReviewQueue)
+        .use(eventReportRoutes)
+        .use(supportContactRoutes),
     );
 
 export type App = ReturnType<typeof createApp>;

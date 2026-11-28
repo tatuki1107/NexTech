@@ -75,7 +75,12 @@ export default function SettingsScreen() {
       <section id="members" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="text-xl font-bold">メンバー</h2>
-          {canInviteMembers && <Link href="/organizer/settings/invite" className={BUTTON}>メンバーを招待</Link>}
+          {canInviteMembers && (
+            <div className="flex flex-wrap gap-3">
+              <Link href="/organizer/settings/invitations" className={styles.secondary}>招待管理</Link>
+              <Link href="/organizer/settings/invite" className={BUTTON}>メンバーを招待</Link>
+            </div>
+          )}
         </div>
         {!members.data ? (
           <ApiState error={members.error} retry={members.reload} />
