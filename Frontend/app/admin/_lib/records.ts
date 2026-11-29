@@ -133,6 +133,21 @@ export function formatDate(value: string | null, dateOnly = false) {
     : "—";
 }
 
+const TIME_FORMAT = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false,
+});
+
+export function formatEventDateRange(startAt: string | null, endAt: string | null) {
+  const start = formatDate(startAt);
+  const end = formatDate(endAt);
+  if (end === "—") return start;
+  if (start === "—") return end;
+  if (endAt && formatDate(startAt, true) === formatDate(endAt, true)) {
+    return `${start} – ${TIME_FORMAT.format(Date.parse(endAt))}`;
+  }
+  return `${start} – ${end}`;
+}
+
 function mapEvent(row: EventRecord): AdminRecord {
   const formats = {
     online: "オンライン",

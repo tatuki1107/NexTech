@@ -2,6 +2,7 @@
 import { Elysia, t } from "elysia";
 import { sqlClient } from "../db";
 import { ApiError } from "../lib/errors";
+import { formatReceiptNumber } from "../lib/feedback-receipt";
 import { assertRateLimit } from "../lib/rate-limit";
 import { UUID_PATTERN } from "../lib/validation";
 import { requireAccountMail, sendAccountMail } from "../services/account-mail";
@@ -14,6 +15,11 @@ const categories = {
 } as const;
 const supportEmail = process.env.NEXTECH_SUPPORT_EMAIL?.trim();
 
+function limitContactAttempt(replyEmail: string) {
+  assertRateLimit("support-email:" + replyEmail, 5, 3_600_000);
+  assertRateLimit("support-total", 150, 3_600_000);
+}
+
 export const supportContactRoutes = new Elysia()
   .post("/support/contacts", async ({ body, set }) => {
     const replyEmail = body.email.trim().toLowerCase();
@@ -25,26 +31,34 @@ export const supportContactRoutes = new Elysia()
     requireAccountMail();
 
     const { requestId, category } = body;
-    await sqlClient.begin(async (tx) => {
-      const [contact] = await tx`INSERT INTO support_contacts(id,category,reply_email,subject,message)
+    // Commit the receipt before mail delivery so a retry sends the same number and idempotency key.
+    const isNewContact = await sqlClient.begin(async (tx) => {
+      const [created] = await tx`INSERT INTO support_contacts(id,category,reply_email,subject,message)
         VALUES (${requestId},${category},${replyEmail},${subject},${message}) ON CONFLICT (id) DO NOTHING RETURNING id`;
-      if (!contact) {
-        const [previous] = await tx`SELECT id FROM support_contacts WHERE id=${requestId} AND category=${category}
-          AND reply_email=${replyEmail} AND subject=${subject} AND message=${message} AND delivered_at IS NOT NULL`;
-        if (!previous) throw new ApiError(409, "CONFLICT", "送信内容を確認してやり直してください。");
-        return;
-      }
-      assertRateLimit("support-email:" + replyEmail, 5, 3_600_000);
-      assertRateLimit("support-total", 150, 3_600_000);
+      if (created) limitContactAttempt(replyEmail);
+      return Boolean(created);
+    });
+
+    const receiptNumber = await sqlClient.begin(async (tx) => {
+      const [contact] = await tx`SELECT receipt_sequence,created_at,delivered_at FROM support_contacts
+        WHERE id=${requestId} AND category=${category} AND reply_email=${replyEmail}
+        AND subject=${subject} AND message=${message} FOR UPDATE`;
+      if (!contact) throw new ApiError(409, "CONFLICT", "送信内容を確認してやり直してください。");
+
+      const number = formatReceiptNumber("SUP", contact.receipt_sequence, contact.created_at);
+      if (contact.delivered_at) return number;
+      if (!isNewContact) limitContactAttempt(replyEmail);
+
       await sendAccountMail({
         to: supportEmail, replyTo: replyEmail, kind: "support-contact", idempotencyKey: requestId,
         subject: "NexTech お問い合わせ受付",
-        text: ["受付番号 SUP-" + requestId.toUpperCase(), "種別: " + categories[category], "返信先: " + replyEmail, "件名: " + subject, "", message].join("\n"),
+        text: ["受付番号 " + number, "種別: " + categories[category], "返信先: " + replyEmail, "件名: " + subject, "", message].join("\n"),
       });
       await tx`UPDATE support_contacts SET delivered_at=now() WHERE id=${requestId}`;
+      return number;
     });
     set.status = 201;
-    return { data: { id: requestId, replyEmail } };
+    return { data: { id: requestId, replyEmail, receiptNumber } };
   }, {
     body: t.Object({
       requestId: t.String({ pattern: UUID_PATTERN }),

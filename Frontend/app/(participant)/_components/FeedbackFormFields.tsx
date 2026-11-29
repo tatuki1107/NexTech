@@ -3,7 +3,7 @@
 
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
-import KeyboardArrowDownOutlined from "@mui/icons-material/KeyboardArrowDownOutlined";
+import ChevronRight from "@mui/icons-material/ChevronRight";
 import styles from "./participant-feedback.module.css";
 
 export function FieldLabel({ children, required = true }: { children: string; required?: boolean }) {
@@ -16,7 +16,7 @@ export function FeedbackSelect({ label, name, children }: { label: string; name:
       <FieldLabel>{label}</FieldLabel>
       <span className={styles.selectWrap}>
         <select className={styles.control} name={name} defaultValue="" required>{children}</select>
-        <KeyboardArrowDownOutlined aria-hidden="true" />
+        <ChevronRight aria-hidden="true" />
       </span>
     </label>
   );

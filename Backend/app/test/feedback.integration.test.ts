@@ -50,10 +50,14 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("event reports and invitation 
       request(submitPath, participantToken, "POST", body),
     ]);
     expect(responses.map((response) => response.status)).toEqual([201, 201]);
+    const [first, retry] = await Promise.all(responses.map((response) => response.json()));
+    expect(first.data.receiptNumber).toMatch(/^RPT-\d{4}-\d{4,}$/);
+    expect(retry.data).toEqual(first.data);
     expect((await request(adminPath, ownerToken)).status).toBe(403);
     const list = await request(adminPath, adminToken).then((response) => response.json());
     expect(list.data.reports).toHaveLength(1);
     expect(list.data.reports[0].id).toBe(reportId);
+    expect(list.data.reports[0].receiptNumber).toBe(first.data.receiptNumber);
     expect((await request(adminPath + "/" + reportId, adminToken, "PATCH", { status: "reviewed", note: " " })).status).toBe(400);
     expect((await request(adminPath + "/" + reportId, adminToken, "PATCH", { status: "reviewed", note: "Checked" })).status).toBe(204);
     const stored = await request(adminPath, adminToken).then((response) => response.json());

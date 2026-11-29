@@ -222,7 +222,7 @@ paths:
           description: 通報を受理
           content:
             application/json:
-              schema: { type: object, properties: { data: { type: object, properties: { id: { type: string, format: uuid } } } } }
+              schema: { type: object, properties: { data: { type: object, properties: { id: { type: string, format: uuid }, receiptNumber: { type: string, example: RPT-2026-0142 } } } } }
         "401": { $ref: "#/components/responses/AuthRequiredError" }
         "404": { $ref: "#/components/responses/NotFoundError" }
         "409": { $ref: "#/components/responses/ConflictError" }
@@ -262,6 +262,7 @@ paths:
                           type: object
                           properties:
                             id: { type: string, format: uuid }
+                            receiptNumber: { type: string, example: RPT-2026-0142 }
                             reason: { type: string, enum: [misleading, inappropriate, safety, other] }
                             details: { type: string }
                             status: { type: string, enum: [pending, reviewing, reviewed] }
@@ -323,6 +324,7 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
+                      receiptNumber: { type: string, example: SUP-2026-0271 }
                       replyEmail: { type: string, format: email }
         "400": { $ref: "#/components/responses/ValidationError" }
         "409": { $ref: "#/components/responses/ConflictError" }

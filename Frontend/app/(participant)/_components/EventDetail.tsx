@@ -65,7 +65,7 @@ export function EventDetail({
                 <EventOutlinedIcon />
                 <span className="sr-only">日時</span>
               </dt>
-              <dd>{formatEventDate(event.startAt, event.endAt).replace(" - ", "〜")}</dd>
+              <dd>{formatEventDate(event.startAt, event.endAt, "long")}</dd>
             </div>
             <div>
               <dt>

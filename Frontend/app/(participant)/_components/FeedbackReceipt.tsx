@@ -7,8 +7,8 @@ import type { ReactNode } from "react";
 import CheckOutlined from "@mui/icons-material/CheckOutlined";
 import styles from "./participant-feedback.module.css";
 
-export default function FeedbackReceipt({ title, description, id, detail, backHref, backLabel }: {
-  title: ReactNode; description: ReactNode; id: string; detail: string; backHref: string; backLabel: string;
+export default function FeedbackReceipt({ title, description, receiptNumber, detail, backHref, backLabel }: {
+  title: ReactNode; description: ReactNode; receiptNumber: string; detail: string; backHref: string; backLabel: string;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function FeedbackReceipt({ title, description, id, detail, backHr
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
       <p className={styles.receiptDescription}>{description}</p>
       <div className={styles.info}>
-        <p className={styles.receiptNumber}><strong>受付番号</strong> <span>{id}</span></p>
+        <p className={styles.receiptNumber}><strong>受付番号</strong> <span>{receiptNumber}</span></p>
         <p>{detail}</p>
       </div>
       <Link className={styles.primary} href={backHref}>{backLabel}</Link>

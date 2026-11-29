@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import ChevronRight from "@mui/icons-material/ChevronRight";
 import { useState } from "react";
 import { useOrganizer, logoutOrganizer } from "./OrganizerProvider";
 import { errorMessage } from "../_lib/api";
@@ -12,20 +13,24 @@ export default function AccountSwitcher() {
       <p className="text-sm">{user.displayName}</p>
       <label className="block text-xs">
         主催者を切り替え
-        <select
-          aria-label="主催者を切り替え"
-          value={organization.id}
-          onChange={(event) => select(event.target.value)}
-          className="mt-2 w-full rounded bg-white p-2 text-fg-neutral-primary"
-        >
-          {organizations.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
+        <span className="relative mt-2 block">
+          <select
+            aria-label="主催者を切り替え"
+            value={organization.id}
+            onChange={(event) => select(event.target.value)}
+            className="w-full appearance-none rounded bg-white p-2 pr-8 text-fg-neutral-primary"
+          >
+            {organizations.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <ChevronRight aria-hidden="true" fontSize="inherit"
+            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-fg-neutral-secondary" />
+        </span>
       </label>
-      <Link href="/mypage" className="block text-sm underline">
+      <Link href="/mypage" className="block text-sm hover:underline focus-visible:underline">
         参加者画面へ
       </Link>
       <button
@@ -40,7 +45,7 @@ export default function AccountSwitcher() {
             setBusy(false);
           }
         }}
-        className="text-sm underline"
+        className="text-sm hover:underline focus-visible:underline"
       >
         ログアウト
       </button>

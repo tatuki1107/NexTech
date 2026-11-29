@@ -8,7 +8,7 @@ import { apiRequest, errorMessage } from "@/app/_lib/api";
 import type { PageResult } from "@/app/_lib/api";
 import flow from "@/app/_components/flow-table.module.css";
 import { useAdminData } from "../_lib/use-admin-data";
-import { formatDate } from "../_lib/records";
+import { formatDate, formatEventDateRange } from "../_lib/records";
 import AdminDataState from "./AdminDataState";
 import AdminPageHeader from "./AdminPageHeader";
 import layout from "../admin.module.css";
@@ -16,7 +16,7 @@ import styles from "./event-reports.module.css";
 
 type ReviewStatus = "pending" | "reviewing" | "reviewed";
 type Report = {
-  id: string; reason: keyof typeof reasons; details: string; status: ReviewStatus;
+  id: string; receiptNumber?: string; reason: keyof typeof reasons; details: string; status: ReviewStatus;
   createdAt: string; reporterReference: string | null; reviewNote: string | null; reviewedAt: string | null;
 };
 type EventRecord = { id: string; title: string; organizer: string; status: string; startAt: string; endAt: string; isPublic: boolean };
@@ -58,10 +58,15 @@ function ReportRecord({ report, path, onChanged }: { report: Report; path: strin
       <section className={layout.card + " " + styles.reportCard}>
         <div className={layout.cardHeading + " " + styles.detailHeading}>
           <h2>通報内容</h2>
-          <span className={flow.badge + " " + flow[report.status === "pending" ? "unreviewed" : report.status]}>{statusLabels[report.status]}</span>
+          {report.status === "pending" ? (
+            <button type="button" className={flow.badge + " " + flow.unreviewed + " " + styles.statusAction}
+              title="確認を開始" aria-label="未対応・確認を開始" disabled={isBusy} onClick={() => void update("reviewing")}>
+              {statusLabels.pending}
+            </button>
+          ) : <span className={flow.badge + " " + flow[report.status]}>{statusLabels[report.status]}</span>}
         </div>
         <Fields items={[
-          ["受付番号", "RPT-" + report.id.toUpperCase()], ["受付日時（JST）", formatDate(report.createdAt)],
+          ["受付番号", report.receiptNumber ?? "RPT-" + report.id.toUpperCase()], ["受付日時（JST）", formatDate(report.createdAt)],
           ["通報者", report.reporterReference ? "参加者 No." + report.reporterReference : "退会済み"], ["通報理由", reasons[report.reason] ?? report.reason],
         ]} />
         <div className={styles.body}><p className={styles.note}>{report.details || "詳細の記入はありません。"}</p></div>
@@ -87,7 +92,6 @@ function ReportRecord({ report, path, onChanged }: { report: Report; path: strin
               {error && <p className={flow.error} role="alert">{error}</p>}
               <div className={styles.actions}>
                 <button type="submit" className={layout.primary} disabled={isBusy}>確認済みとして記録</button>
-                {report.status === "pending" && <button type="button" className={styles.reviewAction} disabled={isBusy} onClick={() => void update("reviewing")}>確認を開始</button>}
               </div>
             </form>
           )}
@@ -120,7 +124,7 @@ export default function EventReportDetail({ eventId }: { eventId: string }) {
               </div>
               <Fields items={[
                 ["イベント名", result.data.data.event.title], ["主催者", result.data.data.event.organizer],
-                ["開催日時（JST）", formatDate(result.data.data.event.startAt) + " – " + formatDate(result.data.data.event.endAt)],
+                ["開催日時（JST）", formatEventDateRange(result.data.data.event.startAt, result.data.data.event.endAt)],
                 ["公開状態", eventStatus[result.data.data.event.status] ?? result.data.data.event.status],
               ]} />
             </section>

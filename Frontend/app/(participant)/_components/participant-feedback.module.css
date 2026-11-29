@@ -33,7 +33,7 @@
 .form { display: grid; gap: 16px; margin-top: 18px; }
 .contact .form { margin-top: 15px; }
 .surface:not(.contact) .field + .field { margin-top: 2px; }
-.contact .info { min-height: 65px; }
+.contact .info { min-height: 65px; padding-inline-end: 29px; }
 .surface:not(.contact) .form > .info { margin-top: -1px; }
 .field {
   display: grid;
@@ -60,14 +60,14 @@
 .selectWrap { position: relative; }
 .selectWrap svg {
   position: absolute;
-  inset: 50% 12px auto auto;
-  width: 20px;
-  height: 20px;
-  transform: translateY(-50%);
+  inset: 13px 32px auto auto;
+  width: 16px;
+  height: 16px;
+  transform: rotate(90deg);
   color: #626773;
   pointer-events: none;
 }
-.form select.control { appearance: none; padding-right: 40px; }
+.form select.control { appearance: none; padding-right: 54px; }
 .form select:invalid, .form .control::placeholder { color: #69717e; }
 .form select option { color: var(--color-fg-neutral-primary); }
 .form textarea.control {
@@ -128,7 +128,7 @@
   column-gap: 5px;
 }
 .receiptNumber strong { white-space: nowrap; }
-.receiptNumber span { min-width: 0; font: 700 11px/19px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.receiptNumber span { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
 .resultIcon {
   display: grid;
   place-items: center;

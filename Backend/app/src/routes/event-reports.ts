@@ -3,12 +3,25 @@ import { Elysia, t } from "elysia";
 import { sqlClient } from "../db";
 import { getCurrentUser, requireRole } from "../lib/auth";
 import { ApiError, notFound } from "../lib/errors";
+import { formatReceiptNumber } from "../lib/feedback-receipt";
 import { assertRateLimit } from "../lib/rate-limit";
 import { pagination, UUID_PATTERN } from "../lib/validation";
 
 const uuid = t.String({ pattern: UUID_PATTERN });
 const eventParams = t.Object({ eventId: uuid });
 const reportReasons = t.Union([t.Literal("misleading"), t.Literal("inappropriate"), t.Literal("safety"), t.Literal("other")]);
+
+type ReportListRow = {
+  id: string;
+  reason: string;
+  details: string;
+  status: string;
+  reviewNote: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  reporterReference: string | null;
+  receiptSequence: number;
+};
 
 async function adminUser(authorization: string | undefined) {
   const user = (await getCurrentUser(authorization))!;
@@ -23,10 +36,10 @@ export const eventReportRoutes = new Elysia()
     const { eventId } = params;
     const { requestId, reason } = body;
     const receipt = await sqlClient.begin(async (tx) => {
-      const [previous] = await tx`SELECT id,event_id,reporter_id,reason,details FROM event_reports WHERE id=${requestId}`;
+      const [previous] = await tx`SELECT id,event_id,reporter_id,reason,details,receipt_sequence,created_at FROM event_reports WHERE id=${requestId}`;
       if (previous) {
         if (previous.reporter_id === user.id && previous.event_id === eventId && previous.reason === reason && previous.details === details)
-          return { id: previous.id };
+          return previous;
         throw new ApiError(409, "CONFLICT", "送信内容を確認してやり直してください。");
       }
       const [event] = await tx`SELECT e.id FROM events e JOIN organizers o ON o.id=e.organizer_id
@@ -34,15 +47,15 @@ export const eventReportRoutes = new Elysia()
       if (!event) throw notFound("通報の対象となるイベントが見つかりません。");
       assertRateLimit("event-report:" + user.id, 12, 3_600_000);
       const [inserted] = await tx`INSERT INTO event_reports(id,event_id,reporter_id,reason,details)
-        VALUES (${requestId},${eventId},${user.id},${reason},${details}) ON CONFLICT (id) DO NOTHING RETURNING id`;
+        VALUES (${requestId},${eventId},${user.id},${reason},${details}) ON CONFLICT (id) DO NOTHING RETURNING id,receipt_sequence,created_at`;
       if (inserted) return inserted;
-      const [match] = await tx`SELECT id FROM event_reports WHERE id=${requestId} AND reporter_id=${user.id}
+      const [match] = await tx`SELECT id,receipt_sequence,created_at FROM event_reports WHERE id=${requestId} AND reporter_id=${user.id}
         AND event_id=${eventId} AND reason=${reason} AND details=${details}`;
       if (!match) throw new ApiError(409, "CONFLICT", "送信内容を確認してやり直してください。");
       return match;
     });
     set.status = 201;
-    return { data: { id: receipt.id } };
+    return { data: { id: receipt.id, receiptNumber: formatReceiptNumber("RPT", receipt.receipt_sequence, receipt.created_at) } };
   }, {
     params: eventParams,
     body: t.Object({ requestId: uuid, reason: reportReasons, details: t.Optional(t.String({ maxLength: 500 })) }),
@@ -55,14 +68,20 @@ export const eventReportRoutes = new Elysia()
       (e.visibility='public' AND o.status='active') AS "isPublic" FROM events e JOIN organizers o ON o.id=e.organizer_id
       WHERE e.id=${params.eventId}`;
     if (!event) throw notFound("イベントが見つかりません。");
-    const [result] = await sqlClient`
+    const [result] = await sqlClient<{ total: number; reports: ReportListRow[] }[]>`
       SELECT (SELECT count(*)::int FROM event_reports WHERE event_id=${params.eventId}) AS total,
         COALESCE((SELECT jsonb_agg(to_jsonb(reports) ORDER BY (status='reviewed'), "createdAt" DESC,id)
         FROM (SELECT id,reason,details,status,review_note AS "reviewNote",created_at AS "createdAt",reviewed_at AS "reviewedAt",
-           left(reporter_id::text,8) AS "reporterReference"
+           receipt_sequence AS "receiptSequence", left(reporter_id::text,8) AS "reporterReference"
           FROM event_reports WHERE event_id=${params.eventId}
           ORDER BY (status='reviewed'),created_at DESC,id LIMIT ${perPage} OFFSET ${offset}) reports),'[]'::jsonb) AS reports`;
-    return { data: { event, reports: result.reports }, pagination: { page, perPage, total: result.total } };
+    const reports = result.reports.map(
+      ({ receiptSequence, ...report }) => ({
+        ...report,
+        receiptNumber: formatReceiptNumber("RPT", receiptSequence, report.createdAt),
+      }),
+    );
+    return { data: { event, reports }, pagination: { page, perPage, total: result.total } };
   }, {
     params: eventParams,
     query: t.Object({ page: t.Optional(t.Numeric()), perPage: t.Optional(t.Numeric()) }),

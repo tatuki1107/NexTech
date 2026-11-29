@@ -132,9 +132,11 @@
 .account button {
   padding: 6px 0;
   color: var(--tint);
-  text-decoration: underline;
   text-underline-offset: 0.18em;
   cursor: pointer;
+}
+.account button:is(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 .account button:disabled {
   opacity: 0.65;

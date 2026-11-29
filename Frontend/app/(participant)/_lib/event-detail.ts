@@ -21,7 +21,21 @@ export type EventDetailData = {
   isArchived?: boolean;
 };
 
-export function formatEventDate(startAt: string | null, endAt: string | null) {
+const eventDay = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric",
+});
+
+function formatEventDay(value: Date) {
+  const parts = new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", weekday: "short",
+  }).formatToParts(value);
+  const month = parts.find(({ type }) => type === "month")?.value;
+  const day = parts.find(({ type }) => type === "day")?.value;
+  const weekday = parts.find(({ type }) => type === "weekday")?.value;
+  return `${month}月${day}日（${weekday}）`;
+}
+
+export function formatEventDate(startAt: string | null, endAt: string | null, style: "short" | "long" = "short") {
   if (!startAt || !endAt) return "日時未定";
   const start = new Date(startAt);
   const end = new Date(endAt);
@@ -40,6 +54,12 @@ export function formatEventDate(startAt: string | null, endAt: string | null) {
       minute: "2-digit",
       hour12: false,
     });
+  if (style === "long") {
+    const finish = eventDay.format(start) === eventDay.format(end)
+      ? time(end)
+      : `${formatEventDay(end)} ${time(end)}`;
+    return `${formatEventDay(start)} ${time(start)}〜${finish}`;
+  }
   return `${date} ${time(start)} - ${time(end)}`;
 }
 

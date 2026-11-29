@@ -13,7 +13,7 @@ import styles from "./participant-feedback.module.css";
 export default function EventReportForm({ eventId }: { eventId: string }) {
   const eventPath = "/events/" + encodeURIComponent(eventId);
   const event = useApiData<{ data: ParticipantEvent }>(eventPath);
-  const submission = useFeedbackSubmission<{ id: string }>(eventPath + "/reports");
+  const submission = useFeedbackSubmission<{ id: string; receiptNumber?: string }>(eventPath + "/reports");
   if (!event.data) return (
     <section className={styles.surface}>
       <h1>イベントを通報する</h1>
@@ -24,7 +24,7 @@ export default function EventReportForm({ eventId }: { eventId: string }) {
   const target = event.data.data;
   if (submission.receipt) return (
     <FeedbackReceipt title="通報を受け付けました" description={<>通報内容をNexTech運営が確認します。<br />ご協力ありがとうございます。</>}
-      id={"RPT-" + submission.receipt.id.toUpperCase()} detail={target.title} backHref={eventPath} backLabel="イベント詳細に戻る" />
+      receiptNumber={submission.receipt.receiptNumber ?? "RPT-" + submission.receipt.id.toUpperCase()} detail={target.title} backHref={eventPath} backLabel="イベント詳細に戻る" />
   );
   return (
     <section className={styles.surface}>

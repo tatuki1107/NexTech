@@ -511,6 +511,7 @@ export const organizerInvitations = pgTable("organizer_invitations", {
 
 export const eventReports = pgTable("event_reports", {
   id: uuid("id").primaryKey(),
+  receiptSequence: integer("receipt_sequence").generatedAlwaysAsIdentity().unique(),
   eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
   reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
   reason: varchar("reason", { length: 24 }).notNull(),
@@ -528,6 +529,7 @@ export const eventReports = pgTable("event_reports", {
 
 export const supportContacts = pgTable("support_contacts", {
   id: uuid("id").primaryKey(),
+  receiptSequence: integer("receipt_sequence").generatedAlwaysAsIdentity().unique(),
   category: varchar("category", { length: 24 }).notNull(),
   replyEmail: varchar("reply_email", { length: 254 }).notNull(),
   subject: varchar("subject", { length: 80 }).notNull(),

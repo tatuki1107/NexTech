@@ -7,11 +7,11 @@ import { useFeedbackSubmission } from "../_lib/use-feedback-submission";
 import styles from "./participant-feedback.module.css";
 
 export default function SupportContactForm({ supportUrl }: { supportUrl?: string }) {
-  const submission = useFeedbackSubmission<{ id: string; replyEmail: string }>("/support/contacts");
+  const submission = useFeedbackSubmission<{ id: string; receiptNumber?: string; replyEmail: string }>("/support/contacts");
   if (submission.receipt) return (
     <FeedbackReceipt title={<>お問い合わせを<br />受け付けました</>}
       description={<>NexTech運営が内容を確認し、必要に応じて<br />入力いただいたメールアドレスに返信します。</>}
-      id={"SUP-" + submission.receipt.id.toUpperCase()} detail={"返信先 " + submission.receipt.replyEmail}
+      receiptNumber={submission.receipt.receiptNumber ?? "SUP-" + submission.receipt.id.toUpperCase()} detail={"返信先 " + submission.receipt.replyEmail}
       backHref="/help" backLabel="ヘルプに戻る" />
   );
   return (

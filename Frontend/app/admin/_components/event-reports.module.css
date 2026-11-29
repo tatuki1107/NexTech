@@ -29,13 +29,17 @@ div.queue { padding-top: 33px; gap: 25px; }
 .queue .queueTable thead th { height: 46px; color: #626773; font-size: 12px; line-height: 19px; }
 .queue .queueTable thead th:last-child { padding-left: 21px; }
 .queue .queueTable tbody tr { height: 60px; }
-.queue .queueTable tbody th { font-weight: 600; }
+.queue .queueTable tbody th { font-weight: 400; }
+.recordAction { cursor: pointer; text-align: left; }
+.noAction { padding-inline-start: 20px; color: #626773; }
 .queue .queueTable tbody tr:last-child :is(th, td) { border-bottom: 0; }
 .queueTable .rowAction { min-width: min(104px, 100%); border-radius: 8px; font-size: 14px; }
 
 div.detail { padding-top: 23px; gap: 18px; }
 .detail .detailHeading { align-items: flex-start; padding: 16px 21px; min-height: 71px; }
-.detailHeading > span { margin-top: 6px; min-width: 68px; }
+.detailHeading > :is(span, .statusAction) { margin-top: 6px; min-width: 68px; }
+.statusAction { cursor: pointer; }
+.statusAction:disabled, .recordAction:disabled { cursor: wait; }
 .detailHeading .publicLink { min-width: 135px; border-radius: 8px; font-size: 14px; }
 .fields {
   display: grid;
@@ -78,9 +82,8 @@ div.detail { padding-top: 23px; gap: 18px; }
 }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .form .actions > button[type="submit"] { min-height: 45px; min-width: 168px; border-radius: 8px; font-size: 14px; }
-.reviewAction { min-height: 44px; padding-inline: 8px; color: var(--color-fg-brand-primary); font-size: 13px; font-weight: 700; cursor: pointer; }
-.reviewAction:hover { text-decoration: underline; text-underline-offset: 3px; }
-.back { min-height: 28px; padding-top: 3px; color: var(--color-fg-brand-primary); font-size: 13px; line-height: 20px; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+.back { min-height: 28px; padding-top: 3px; color: var(--color-fg-brand-primary); font-size: 13px; line-height: 20px; justify-self: start; }
+:is(.back, .recordAction, .statusAction):is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 720px) {
   header.pageHeader { padding-block: 16px; }
 }

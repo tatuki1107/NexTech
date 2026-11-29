@@ -68,13 +68,19 @@ export default function ReviewQueue() {
                     <thead><tr><th scope="col">対象</th><th scope="col">主催者</th><th scope="col">理由</th><th scope="col">状態</th><th scope="col">操作</th></tr></thead>
                     <tbody>{result.data.items.map((item) => (
                       <tr key={item.type + item.id}>
-                        <th scope="row">{item.title}</th><td>{item.organizer}</td><td>{item.reason}</td>
+                        <th scope="row">
+                          {item.type === "report" ? item.title : (
+                            <button className={styles.recordAction} type="button" disabled={!!busy}
+                              title="対応する" aria-label={item.title + "に対応する"} onClick={() => void start(item)}>
+                              {busy === item.id ? "処理中…" : item.title}
+                            </button>
+                          )}
+                        </th>
+                        <td>{item.organizer}</td><td>{item.reason}</td>
                         <td><span className={flow.badge + " " + (item.started ? flow.reviewing : flow.unreviewed)}>{item.started ? "確認中" : "未対応"}</span></td>
                         <td>{item.type === "report" ? (
                           <Link className={layout.button + " " + styles.rowAction} href={`/admin/event-reports/${item.id}`}>通報を見る</Link>
-                        ) : (
-                          <button className={layout.button + " " + styles.rowAction} type="button" disabled={!!busy} onClick={() => void start(item)}>{busy === item.id ? "処理中…" : "対応する"}</button>
-                        )}</td>
+                        ) : <span className={styles.noAction}>—</span>}</td>
                       </tr>
                     ))}</tbody>
                   </table>
