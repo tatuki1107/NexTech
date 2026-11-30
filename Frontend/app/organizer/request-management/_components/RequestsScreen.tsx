@@ -34,7 +34,7 @@ export default function RequestsScreen() {
     });
   return (
     <div className="space-y-8">
-      <PageTitle title="申込管理" />
+      <PageTitle title="申込管理" description="イベントごとの申込状況を管理します" />
       {!data ? (
         <ApiState error={error} retry={reload} />
       ) : (

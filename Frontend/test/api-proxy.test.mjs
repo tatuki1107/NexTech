@@ -69,13 +69,26 @@ test("cookie-authenticated writes require the same origin including login/logout
   }
 });
 test("login keeps access tokens out of JSON and sets an HttpOnly cookie while relaying refresh cookie", async () => {
-  const response = await proxyParticipantApi(request("auth/login", "POST"), ["auth", "login"], async () => Response.json({ data: { accessToken: "header.payload.signature", expiresIn: 900, user: { id: "test-user" } } }, { headers: { "set-cookie": "nextechRefreshToken=test-refresh; HttpOnly; Path=/api/v1/auth; SameSite=Lax" } }));
+  const response = await proxyParticipantApi(request("auth/login", "POST"), ["auth", "login"], async () => Response.json({ data: { accessToken: "header.payload.signature", expiresIn: 900, user: { id: "test-user" } } }, { headers: { "set-cookie": "nextechRefreshToken=test-refresh; HttpOnly; Path=/api/v1/auth; SameSite=Lax; Max-Age=2592000" } }));
   const payload = await response.json();
   assert.equal(payload.data.accessToken, undefined);
   assert.deepEqual(payload.data.user, { id: "test-user" });
   assert.match(response.headers.getSetCookie().find(cookie => cookie.startsWith("nextechAccessToken=")), /HttpOnly; SameSite=Lax; Max-Age=900/);
   assert.match(response.headers.getSetCookie().find(cookie => cookie.startsWith("nextechRefreshToken=")), /Path=\/api\/v1\/auth/);
   assert.match(response.headers.get("cache-control"), /no-store/);
+});
+test("login and refresh keep both cookies session-only for a non-persistent login", async () => {
+  for (const action of ["login", "refresh"]) {
+    const response = await proxyParticipantApi(request("auth/" + action, "POST"), ["auth", action], async () =>
+      Response.json({ data: { accessToken: "header.payload.signature" } }, {
+        headers: { "set-cookie": "nextechRefreshToken=test-refresh; HttpOnly; Path=/api/v1/auth; SameSite=Lax" },
+      })
+    );
+    const cookies = response.headers.getSetCookie();
+    assert.equal(response.status, 200);
+    assert.equal(cookies.length, 2);
+    assert.ok(cookies.every(cookie => /HttpOnly/.test(cookie) && !/;\s*(Max-Age|Expires)=/i.test(cookie)));
+  }
 });
 test("same-origin writes use the external Host rather than the Next internal hostname", async () => {
   const req = new Request("http://localhost:13200/api/v1/auth/logout", { method: "POST", headers: { host: "127.0.0.1:13200", origin, "x-forwarded-host": "localhost:13200" } });

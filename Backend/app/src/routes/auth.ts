@@ -20,7 +20,6 @@ const cookieOptions = {
   secure: env.NODE_ENV === "production",
   sameSite: "lax" as const,
   path: "/api/v1/auth",
-  maxAge: REFRESH_TOKEN_TTL_SECONDS,
 };
 
 export const authRoutes = new Elysia({ prefix: "/auth" })
@@ -59,6 +58,7 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
       cookie[REFRESH_COOKIE_NAME].set({
         value: session.token,
         ...cookieOptions,
+        maxAge: REFRESH_TOKEN_TTL_SECONDS,
       });
       set.status = 201;
       return authResponse(user);
@@ -82,7 +82,7 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
       assertRateLimit(`login-ip:${ipAddress ?? "unknown"}`, 100, 60_000);
       const rows =
         await sqlClient`SELECT u.id,u.email,u.password_hash AS "passwordHash",u.display_name AS "displayName",
-      u.full_name AS "fullName",u.profile_text AS "profileText",u.avatar_url AS "avatarUrl",u.status,
+      u.full_name AS "fullName",u.profile_text AS "profileText",u.avatar_url AS "avatarUrl",u.status,u.credential_version AS "credentialVersion",
       COALESCE(array_agg(ur.role_code) FILTER (WHERE ur.role_code IS NOT NULL),'{}') AS roles
       FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id WHERE lower(u.email)=${email} AND u.deleted_at IS NULL GROUP BY u.id`;
       const user = rows[0] as
@@ -106,10 +106,12 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
         user.id,
         headers["user-agent"],
         ipAddress,
+        { persistent: body.remember, credentialVersion: user.credentialVersion },
       );
       cookie[REFRESH_COOKIE_NAME].set({
         value: session.token,
         ...cookieOptions,
+        ...(body.remember !== false ? { maxAge: REFRESH_TOKEN_TTL_SECONDS } : {}),
       });
       return authResponse(user);
     },
@@ -117,6 +119,7 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
       body: t.Object({
         email: t.String({ format: "email" }),
         password: t.String({ minLength: 1, maxLength: 200 }),
+        remember: t.Optional(t.Boolean()),
       }),
     },
   )
@@ -132,7 +135,8 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
       headers["user-agent"],
       ipAddress,
     );
-    cookie[REFRESH_COOKIE_NAME].set({ value: rotated.token, ...cookieOptions });
+    cookie[REFRESH_COOKIE_NAME].set({ value: rotated.token, ...cookieOptions,
+      ...(rotated.persistent ? { maxAge: REFRESH_TOKEN_TTL_SECONDS } : {}) });
     return {
       data: {
         accessToken: rotated.accessToken,

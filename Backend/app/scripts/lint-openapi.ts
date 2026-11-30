@@ -24,8 +24,8 @@ for (const [path, pathItem] of Object.entries(paths)) {
       throw new Error(`${method.toUpperCase()} ${path} has no responses`);
   }
 }
-if (operations !== 61)
-  throw new Error(`Expected 61 operations, found ${operations}`);
+if (operations !== 76)
+  throw new Error(`Expected 76 operations, found ${operations}`);
 
 const serialized = JSON.stringify(specification);
 for (const match of serialized.matchAll(

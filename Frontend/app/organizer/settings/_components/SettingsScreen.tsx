@@ -1,5 +1,7 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import Link from "next/link";
+import styles from "@/app/_components/alignment.module.css";
 import { useOrganizer } from "../../_components/OrganizerProvider";
 import {
   ApiState,
@@ -22,38 +24,13 @@ type Settings = {
   recommendations: boolean;
 };
 export default function SettingsScreen() {
-  const { organization, reload } = useOrganizer();
+  const { organization, canEditSettings, canInviteMembers } = useOrganizer();
   const members = useResource<Member[]>(
     organizerPath(organization.id) + "/members",
   );
   const settings = useResource<Settings>("/me/notification-settings");
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    setMessage("");
-    const form = new FormData(event.currentTarget);
-    try {
-      await apiRequest(organizerPath(organization.id), {
-        method: "PATCH",
-        body: JSON.stringify({
-          name: form.get("name"),
-          description: form.get("description") || null,
-          websiteUrl: form.get("websiteUrl") || null,
-          contactEmail: form.get("contactEmail") || null,
-        }),
-      });
-      setMessage("組織情報を保存しました。");
-      reload();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
   async function toggle(key: keyof Settings) {
     if (!settings.data || busy) return;
     setBusy(true);
@@ -74,52 +51,37 @@ export default function SettingsScreen() {
     owner: "所有者",
     admin: "管理者",
     member: "メンバー",
+    editor: "編集者",
+    viewer: "閲覧者",
   };
   return (
     <div className="max-w-250 space-y-8">
-      <PageTitle title="設定" />
-      <form
-        onSubmit={save}
-        className="space-y-4 rounded-xl border border-ol-neutral-primary bg-white p-6"
-      >
-        <h2 className="text-xl font-bold">組織情報</h2>
-        <p className="break-all">主催者ID：{organization.id}</p>
-        <p>識別名：{organization.slug}</p>
-        <fieldset disabled={busy} className="space-y-4">
-          {[
-            ["name", "主催者名", organization.name, "text"],
-            ["description", "紹介", organization.description ?? "", "text"],
-            ["websiteUrl", "Webサイト", organization.websiteUrl ?? "", "url"],
-            [
-              "contactEmail",
-              "連絡先メール",
-              organization.contactEmail ?? "",
-              "email",
-            ],
-          ].map(([name, label, value, type]) => (
-            <label key={name} className="block">
-              {label}
-              <input
-                name={name}
-                type={type}
-                required={name === "name"}
-                maxLength={
-                  name === "name" ? 100 : name === "description" ? 3000 : 2000
-                }
-                defaultValue={value}
-                className={CONTROL + " mt-2 block w-full"}
-              />
-            </label>
-          ))}
-        </fieldset>
-        <button disabled={busy} className={BUTTON}>
-          組織情報を保存
-        </button>
-      </form>
+      <PageTitle title="設定" description="組織情報とメンバーを管理します" />
+      <section className={styles.panel + " space-y-4"}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2>組織情報</h2>
+          {canEditSettings && <Link href="/organizer/settings/edit" className={styles.secondary}>組織情報を編集</Link>}
+        </div>
+        <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3 break-all text-sm">
+          <dt>組織名</dt><dd>{organization.name}</dd>
+          <dt>表示名</dt><dd>{organization.displayName ?? organization.name}</dd>
+          <dt>識別名</dt><dd>{organization.slug}</dd>
+          <dt>連絡先メール</dt><dd>{organization.contactEmail ?? "未設定"}</dd>
+          <dt>Webサイト</dt><dd>{organization.websiteUrl ?? "未設定"}</dd>
+          <dt>組織紹介</dt><dd className="whitespace-pre-wrap">{organization.description ?? "未設定"}</dd>
+        </dl>
+      </section>
       {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
-      <section className="space-y-4">
-        <h2 className="text-xl font-bold">メンバー</h2>
+      <section id="members" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-xl font-bold">メンバー</h2>
+          {canInviteMembers && (
+            <div className="flex flex-wrap gap-3">
+              <Link href="/organizer/settings/invitations" className={styles.secondary}>招待管理</Link>
+              <Link href="/organizer/settings/invite" className={BUTTON}>メンバーを招待</Link>
+            </div>
+          )}
+        </div>
         {!members.data ? (
           <ApiState error={members.error} retry={members.reload} />
         ) : (
@@ -141,9 +103,6 @@ export default function SettingsScreen() {
             ))}
           </ul>
         )}
-        <p className="text-sm">
-          メンバーの招待・権限変更は現在利用できません。
-        </p>
       </section>
       <section className="space-y-4">
         <h2 className="text-xl font-bold">個人の通知設定</h2>
@@ -179,7 +138,7 @@ export default function SettingsScreen() {
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-bold">セキュリティ</h2>
-        <p>パスワード変更・2段階認証の設定は現在利用できません。</p>
+        <Link className={styles.secondary} href="/organizer/password-reset">パスワードを再設定</Link>
       </section>
     </div>
   );

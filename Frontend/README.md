@@ -90,3 +90,6 @@ app/
 `test/event-search-filter.test.mjs` は検索条件・日付・APIタグ名を確認します。
 `test/organizer-api.test.mjs` は主催者中継範囲、下書き、日本時間・複数日開催、状態表示、CSVを確認します。
 ブラウザでの確認には実Backendと専用DBを使用し、通常のDBには検証用データを投入しません。
+## 利用規約・問い合わせ
+
+正式な文面は `NEXTECH_TERMS_TEXT`、`NEXTECH_PRIVACY_TEXT`、`NEXTECH_ORGANIZER_TERMS_TEXT`、または対応する `*_URL` に設定します。`NEXTECH_LEGAL_UPDATED` で最終更新日を表示します。問い合わせフォームは `NEXTECH_SUPPORT_URL` のHTTPS URLを使用します。

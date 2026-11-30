@@ -1,3 +1,5 @@
+import ParticipantStatus from "./ParticipantStatus";
+
 export function ApiState({
   loading,
   error,
@@ -14,13 +16,6 @@ export function ApiState({
       </p>
     );
   if (error)
-    return (
-      <div className="empty-state" role="alert">
-        <p>{error}</p>
-        <button type="button" onClick={retry}>
-          再試行
-        </button>
-      </div>
-    );
+    return <ParticipantStatus kind="warning" detail={error} action="再読み込み" onAction={retry} />;
   return null;
 }

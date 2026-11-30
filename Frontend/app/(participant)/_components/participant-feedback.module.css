@@ -1,0 +1,146 @@
+.surface, .receipt {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  color: var(--color-fg-neutral-primary);
+}
+.surface {
+  padding-top: 9px;
+}
+.surface h1, .receipt h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 31px;
+}
+.lede {
+  margin: 20px 0 14px;
+  color: #626773;
+  font-size: 13px;
+  line-height: 21px;
+}
+.target {
+  min-height: 73px;
+  padding: 10px 13px;
+  border: 1px solid var(--color-ol-neutral-primary);
+  border-radius: 8px;
+  background: var(--color-bg-neutral-primary);
+  overflow-wrap: anywhere;
+}
+.target strong { display: block; font-size: 15px; line-height: 23px; }
+.target p { margin-top: 1px; color: #626773; font-size: 13px; line-height: 20px; }
+.form { display: grid; gap: 16px; margin-top: 18px; }
+.contact .form { margin-top: 15px; }
+.surface:not(.contact) .field + .field { margin-top: 2px; }
+.contact .info { min-height: 65px; padding-inline-end: 29px; }
+.surface:not(.contact) .form > .info { margin-top: -1px; }
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 21px;
+}
+.required, .optional { margin-left: 4px; font-size: 11px; line-height: 17px; color: var(--color-fg-brand-primary); }
+.optional { color: #626773; }
+.form .control {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #d4d8e0;
+  border-radius: 8px;
+  background: white;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 21px;
+}
+.selectWrap { position: relative; }
+.selectWrap svg {
+  position: absolute;
+  inset: 13px 32px auto auto;
+  width: 16px;
+  height: 16px;
+  transform: rotate(90deg);
+  color: #626773;
+  pointer-events: none;
+}
+.form select.control { appearance: none; padding-right: 54px; }
+.form select:invalid, .form .control::placeholder { color: #69717e; }
+.form select option { color: var(--color-fg-neutral-primary); }
+.form textarea.control {
+  field-sizing: content;
+  min-height: 106px;
+  max-height: 210px;
+  resize: none;
+}
+.counter { text-align: right; color: #626773; font-size: 13px; font-weight: 400; line-height: 19px; }
+.info, .error {
+  min-height: 64px;
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 19px;
+  background: var(--color-bg-accent-blue);
+  overflow-wrap: anywhere;
+}
+.error { min-height: 0; color: #a42c39; background: #fff0f1; }
+.surface .primary, .receipt .primary {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  text-align: center;
+  background: var(--color-fg-brand-primary);
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.primary:disabled { opacity: .6; cursor: wait; }
+.receipt {
+  padding-top: 13px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.receipt h1 {
+  margin-top: 21px;
+  min-height: 68px;
+  font-size: 24px;
+  line-height: 34px;
+}
+.receiptDescription { margin: 12px 0 19px; color: #626773; font-size: 13px; line-height: 20px; }
+.receipt .info { width: 100%; min-height: 68px; }
+.receipt .info p + p { margin-top: 2px; }
+.receipt .primary { margin-top: 17px; }
+.receiptNumber {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 5px;
+}
+.receiptNumber strong { white-space: nowrap; }
+.receiptNumber span { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.resultIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: var(--color-fg-brand-primary);
+  background: var(--color-bg-accent-blue);
+}
+.resultIcon svg { width: 26px; height: 26px; }
+.surface .alternate { display: inline-block; margin-top: 20px; color: var(--color-fg-brand-primary); text-decoration: underline; }
+.reportEntry { padding-top: 4px; border-top: 1px solid var(--color-ol-neutral-primary); }
+.reportEntry a { display: inline-flex; align-items: center; gap: 6px; min-height: 45px; font-size: 13px; line-height: 20px; color: #626773; }
+.reportEntry a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.reportEntry svg { width: 17px; height: 17px; }

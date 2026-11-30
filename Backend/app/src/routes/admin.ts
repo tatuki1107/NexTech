@@ -80,14 +80,17 @@ export const adminRoutes = new Elysia({ prefix: "/admin" })
     async ({ headers, params, body }) => {
       const user = (await getCurrentUser(headers.authorization))!;
       requireRole(user, "admin");
-      await changeEventStatus(
+      const moderationId = await changeEventStatus(
         params.eventId,
         user.id,
         body.status,
         body.reason,
         true,
       );
-      return { data: await getEventById(params.eventId, user, true) };
+      return {
+        data: await getEventById(params.eventId, user, true),
+        ...(moderationId ? { moderation: { id: moderationId, actor: user.displayName } } : {}),
+      };
     },
     {
       params: t.Object({ eventId: t.String({ pattern: UUID_PATTERN }) }),

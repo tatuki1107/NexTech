@@ -5,6 +5,7 @@ import { useApiData } from "../_lib/use-api-data";
 import type { Notification } from "../_lib/types";
 import { ApiState } from "./ApiState";
 import { useParticipant } from "./ParticipantProvider";
+import ParticipantStatus from "./ParticipantStatus";
 
 export function NotificationList() {
   const { data, error, loading, reload } = useApiData<Notification[]>(
@@ -66,15 +67,15 @@ export function NotificationList() {
           </button>
         ))}
       </div>
-      {data?.length === 0 && <p className="empty-state">通知はありません。</p>}
-      <button
+      {data?.length === 0 && <ParticipantStatus kind="mail" detail="申込状況や開催前のお知らせが届きます。" />}
+      {!!data?.length && <button
         type="button"
         className="mark-all-read"
         disabled={busy || !data?.some((notification) => !notification.readAt)}
         onClick={() => void mark()}
       >
         すべて既読にする
-      </button>
+      </button>}
     </section>
   );
 }

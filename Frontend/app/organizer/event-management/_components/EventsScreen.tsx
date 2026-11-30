@@ -8,7 +8,7 @@ import EventCard from "./EventCard";
 import EventManagementActions from "./EventManagementActions";
 import { calculateRate } from "../_lib/event";
 export default function EventsScreen() {
-  const { organization } = useOrganizer();
+  const { organization, canEditEvents } = useOrganizer();
   const {
     data: events,
     error,
@@ -19,10 +19,8 @@ export default function EventsScreen() {
   );
   return (
     <div className="space-y-8">
-      <PageTitle title="イベント管理">
-        <Link href="/organizer/event-management/new" className={BUTTON}>
-          新規作成
-        </Link>
+      <PageTitle title="イベント管理" description="イベントの作成・申込状況を管理します">
+        {canEditEvents && <Link href="/organizer/event-management/new" className={BUTTON}>新規作成</Link>}
       </PageTitle>
       {!events ? (
         <ApiState error={error} retry={reload} />
@@ -40,6 +38,7 @@ export default function EventsScreen() {
               <EventManagementActions
                 event={eventView(event)}
                 onChanged={reload}
+                canEdit={canEditEvents}
               />
             }
           />

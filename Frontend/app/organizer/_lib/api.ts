@@ -3,6 +3,7 @@ export { apiRequest, getAll, ApiError, errorMessage } from "@/app/_lib/api";
 export type Organization = {
   id: string;
   name: string;
+  displayName?: string | null;
   slug: string;
   description: string | null;
   websiteUrl: string | null;
@@ -58,6 +59,7 @@ export type Registration = {
     id: string;
     displayName: string;
     fullName: string | null;
+    profileText?: string | null;
     email: string;
   };
 };

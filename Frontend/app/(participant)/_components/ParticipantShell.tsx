@@ -9,6 +9,7 @@ import BookmarkBorderOutlinedIcon from "@mui/icons-material/BookmarkBorderOutlin
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import ArrowBackIosNewRoundedIcon from "@mui/icons-material/ArrowBackIosNewRounded";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 
 type NavigationItem = "search" | "saved" | "mypage";
 
@@ -17,6 +18,8 @@ type ParticipantShellProps = {
   children: ReactNode;
   title?: string;
   showBack?: boolean;
+  backHref?: string;
+  feedbackLayout?: boolean;
 };
 
 const navigationItems: Array<{
@@ -45,30 +48,33 @@ export function ParticipantShell({
   children,
   title,
   showBack = false,
+  backHref,
+  feedbackLayout = false,
 }: ParticipantShellProps) {
   const router = useRouter();
   const { unreadCount } = useParticipant();
   return (
-    <div className="user-app">
+    <div className="user-app" data-feedback-layout={feedbackLayout || undefined}>
       <header className="user-header">
         {showBack ? (
           <Link
             className="back-link"
-            href="/"
-            replace
+            href={backHref ?? "/"}
+            replace={!backHref}
             onNavigate={(event) => {
+              if (backHref) return;
               const { navigation } = window as Window & { navigation?: { canGoBack: boolean } };
               if (!(navigation?.canGoBack ?? window.history.length > 1)) return;
               event.preventDefault();
               router.back();
             }}
           >
-            <ArrowBackIosNewRoundedIcon /> 戻る
+            {feedbackLayout ? <ChevronLeftIcon /> : <ArrowBackIosNewRoundedIcon />} 戻る
           </Link>
         ) : (
           <Link href="/" className="brand" aria-label="NexTech ホーム">
-            <span className="brand-mark">N</span>
-            <span>exTech</span>
+            <span className="brand-mark" aria-hidden="true">N</span>
+            <span>NexTech</span>
           </Link>
         )}
         {title ? <h1 className="header-title">{title}</h1> : null}

@@ -3,6 +3,9 @@ import { cors } from "@elysiajs/cors";
 import { env } from "./env";
 import { ApiError, toErrorResponse } from "./lib/errors";
 import { authRoutes } from "./routes/auth";
+import { passwordResetRoutes } from "./routes/password-reset";
+import { privacySettingsRoutes } from "./routes/privacy-settings";
+import { organizerInvitationRoutes } from "./routes/organizer-invitation";
 import { meRoutes } from "./routes/me";
 import { publicRoutes } from "./routes/public";
 import { registrationRoutes } from "./routes/registrations";
@@ -18,6 +21,9 @@ import { notificationRoutes } from "./routes/notifications";
 import { recommendationRoutes } from "./routes/recommendations";
 import { adminOperationsRoutes } from "./routes/admin-operations";
 import { adminAnalyticsRoutes } from "./routes/admin-analytics";
+import { adminReviewQueue } from "./routes/admin-review-queue";
+import { eventReportRoutes } from "./routes/event-reports";
+import { supportContactRoutes } from "./routes/support-contact";
 import { organizerWorkspaceRoutes } from "./routes/organizer-workspace";
 
 export const createApp = () =>
@@ -87,7 +93,10 @@ export const createApp = () =>
     .group("/api/v1", (api) =>
       api
         .use(authRoutes)
+        .use(passwordResetRoutes)
         .use(meRoutes)
+        .use(privacySettingsRoutes)
+        .use(organizerInvitationRoutes)
         .use(meLibraryRoutes)
         .use(notificationRoutes)
         .use(recommendationRoutes)
@@ -98,7 +107,10 @@ export const createApp = () =>
         .use(organizerOperationsRoutes)
         .use(adminRoutes)
         .use(adminOperationsRoutes)
-        .use(adminAnalyticsRoutes),
+        .use(adminAnalyticsRoutes)
+        .use(adminReviewQueue)
+        .use(eventReportRoutes)
+        .use(supportContactRoutes),
     );
 
 export type App = ReturnType<typeof createApp>;

@@ -16,6 +16,8 @@ import AdminDataState from "./AdminDataState";
 import AdminPageHeader from "./AdminPageHeader";
 import RecordStatus from "./RecordStatus";
 import RecordOperations from "./RecordOperations";
+import SuspensionResult from "./SuspensionResult";
+import type { SuspensionReceipt } from "./SuspensionResult";
 import RecordChangeHistory from "./RecordChangeHistory";
 import styles from "../admin.module.css";
 
@@ -91,10 +93,12 @@ function RecordContent({
   section,
   id,
   preview = false,
+  onSuspended,
 }: {
   section: RecordSection;
   id: string;
   preview?: boolean;
+  onSuspended?: (receipt: SuspensionReceipt) => void;
 }) {
   const load = useCallback(
     (signal: AbortSignal) => getRecord(section, id, signal),
@@ -142,7 +146,7 @@ function RecordContent({
           <div className={styles.recordText}><RecordFields fields={record.content} /></div>
         </section>
       )}
-      {!preview && <RecordOperations section={section} record={record} onChanged={(message) => {
+      {onSuspended && <RecordOperations section={section} record={record} onSuspended={onSuspended} onChanged={(message) => {
         setNotice(message);
         reload();
       }} />}
@@ -162,6 +166,8 @@ export function RecordDetails({
   filters: string;
 }) {
   const spec = SECTIONS[section];
+  const [receipt, setReceipt] = useState<SuspensionReceipt>();
+  if (receipt) return <SuspensionResult result={receipt} eventId={id} />;
   return (
     <>
       <AdminPageHeader
@@ -172,7 +178,7 @@ export function RecordDetails({
         <Link href={getListHref(section, filters)} className={styles.textLink}>
           ← {spec.title}に戻る
         </Link>
-        <RecordContent section={section} id={id} />
+        <RecordContent section={section} id={id} onSuspended={setReceipt} />
       </div>
     </>
   );

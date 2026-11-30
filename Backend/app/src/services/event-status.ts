@@ -12,8 +12,8 @@ export async function changeEventStatus(
   status: EventStatus,
   reason?: string,
   isAdmin = false,
-): Promise<void> {
-  await sqlClient.begin(async (tx) => {
+): Promise<string | undefined> {
+  return sqlClient.begin(async (tx) => {
     const [current] =
       await tx`SELECT * FROM events WHERE id=${eventId} FOR UPDATE`;
     if (!current) throw notFound("イベントが見つかりません");
@@ -56,10 +56,11 @@ export async function changeEventStatus(
     await tx`UPDATE events SET status=${status},
       published_at=CASE WHEN ${status}='published' THEN COALESCE(published_at,now()) ELSE published_at END,
       updated_at=now(),version=version+1 WHERE id=${eventId}`;
-    if (isAdmin)
-      await tx`INSERT INTO moderation_actions(actor_user_id,target_type,target_id,action,reason,metadata)
-      VALUES(${actorId},'event',${eventId},${status},${reason ?? null},
-      ${JSON.stringify({ fromStatus: current.status, eventVersion: Number(current.version) + 1 })}::jsonb)`;
+    const receipt = isAdmin
+      ? await tx`INSERT INTO moderation_actions(actor_user_id,target_type,target_id,action,reason,metadata)
+        VALUES(${actorId},'event',${eventId},${status},${reason ?? null},
+        ${JSON.stringify({ fromStatus: current.status, eventVersion: Number(current.version) + 1 })}::jsonb) RETURNING id`
+      : [];
     await tx`INSERT INTO event_change_logs(event_id,changed_by_user_id,change_type,before_data,after_data)
       VALUES(${eventId},${actorId},'status_changed',${JSON.stringify({ status: current.status })}::jsonb,
       ${JSON.stringify({ status, reason })}::jsonb)`;
@@ -81,5 +82,6 @@ export async function changeEventStatus(
           message: String(current.title),
         });
     }
+    return receipt[0]?.id as string | undefined;
   });
 }

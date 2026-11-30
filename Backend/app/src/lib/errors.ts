@@ -8,7 +8,8 @@ export type ErrorCode =
   | "REGISTRATION_CLOSED"
   | "BUSINESS_RULE_ERROR"
   | "RATE_LIMITED"
-  | "INTERNAL_ERROR";
+  | "INTERNAL_ERROR"
+  | "SERVICE_UNAVAILABLE";
 
 export class ApiError extends Error {
   constructor(

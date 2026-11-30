@@ -8,7 +8,7 @@ const eventSelect = `
     e.waitlist_enabled AS "waitlistEnabled",e.application_start_at AS "applicationStartAt",
     e.application_deadline AS "applicationDeadline",e.status,e.visibility,e.published_at AS "publishedAt",e.updated_at AS "updatedAt",e.created_at AS "createdAt",e.version,
     CASE WHEN c.id IS NULL THEN NULL ELSE jsonb_build_object('id',c.id,'name',c.name,'slug',c.slug) END AS category,
-    jsonb_build_object('id',o.id,'name',o.name,'slug',o.slug,'description',o.description,
+    jsonb_build_object('id',o.id,'name',COALESCE(o.display_name,o.name),'slug',o.slug,'description',o.description,
       'websiteUrl',o.website_url,'contactEmail',o.contact_email,'status',o.status) AS organizer,
     COALESCE((SELECT jsonb_agg(jsonb_build_object('id',t.id,'name',t.name,'slug',t.slug) ORDER BY t.name)
       FROM event_tags et JOIN tags t ON t.id=et.tag_id WHERE et.event_id=e.id),'[]'::jsonb) AS tags,

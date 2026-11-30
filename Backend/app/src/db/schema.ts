@@ -26,6 +26,10 @@ import {
         displayName: varchar("display_name", { length: 100 }).notNull(),
         fullName: varchar("full_name", { length: 100 }),
         profileText: text("profile_text"),
+        profileAudience: varchar("profile_audience", { length: 20 }).notNull().default("private"),
+        personalizeRecommendations: boolean("personalize_recommendations").notNull().default(true),
+        improveService: boolean("improve_service").notNull().default(false),
+        credentialVersion: integer("credential_version").notNull().default(0),
         avatarUrl: text("avatar_url"),
         status: varchar("status", { length: 32 }).notNull().default("active"),
         lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
@@ -39,6 +43,7 @@ import {
     },
     (table) => [
         uniqueIndex("users_email_lower_unique").on(sql`lower(${table.email})`),
+        check("users_profile_audience_valid", sql`${table.profileAudience} in ('organizers', 'private')`),
         check(
             "users_status_valid",
             sql`${table.status} in ('active', 'inactive', 'suspended')`,
@@ -55,6 +60,7 @@ import {
         .references(() => users.id, { onDelete: "restrict" }),
         name: varchar("name", { length: 100 }).notNull(),
         slug: varchar("slug", { length: 100 }).notNull(),
+        displayName: varchar("display_name", { length: 100 }),
         description: text("description"),
         websiteUrl: text("website_url"),
         contactEmail: varchar("contact_email", { length: 254 }),
@@ -75,6 +81,28 @@ import {
         ),
     ],
     );
+
+export const accountPasswordResets = pgTable("account_password_resets", {
+    userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+export const organizerInvitations = pgTable("organizer_invitations", {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizerId: uuid("organizer_id").notNull().references(() => organizers.id, { onDelete: "cascade" }),
+    email: varchar("email", { length: 254 }).notNull(),
+    memberRole: varchar("member_role", { length: 32 }).notNull(),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+}, (table) => [
+    check("organizer_invitation_role_valid", sql`${table.memberRole} in ('editor', 'viewer')`),
+    index("organizer_invitation_email_index").on(table.organizerId, table.email),
+]);
 
     export const categories = pgTable(
     "categories",
@@ -260,7 +288,7 @@ import {
             index("organizer_members_user_id_index").on(table.userId),
             check(
                 "organizer_members_member_role_valid",
-                sql`${table.memberRole} in ('owner', 'admin', 'member')`,
+                sql`${table.memberRole} in ('owner', 'admin', 'member', 'editor', 'viewer')`,
             ),
         ],
     );
@@ -480,7 +508,39 @@ import {
     ],
     );
 
+
+export const eventReports = pgTable("event_reports", {
+  id: uuid("id").primaryKey(),
+  receiptSequence: integer("receipt_sequence").generatedAlwaysAsIdentity().unique(),
+  eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
+  reason: varchar("reason", { length: 24 }).notNull(),
+  details: text("details").notNull(),
+  status: varchar("status", { length: 16 }).notNull().default("pending"),
+  reviewNote: text("review_note"),
+  reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("event_report_reason_valid", sql`${table.reason} in ('misleading','inappropriate','safety','other')`),
+  check("event_report_status_valid", sql`${table.status} in ('pending','reviewing','reviewed')`),
+  index("event_reports_event_status_index").on(table.eventId, table.status, table.createdAt),
+]);
+
+export const supportContacts = pgTable("support_contacts", {
+  id: uuid("id").primaryKey(),
+  receiptSequence: integer("receipt_sequence").generatedAlwaysAsIdentity().unique(),
+  category: varchar("category", { length: 24 }).notNull(),
+  replyEmail: varchar("reply_email", { length: 254 }).notNull(),
+  subject: varchar("subject", { length: 80 }).notNull(),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+});
+
 export const authSessions = pgTable("auth_sessions", {
+        credentialVersion: integer("credential_version").notNull().default(0),
+        persistent: boolean("persistent").notNull().default(true),
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   familyId: uuid("family_id").notNull(),

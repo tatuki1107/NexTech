@@ -1,4 +1,5 @@
 import { Elysia, t } from "elysia";
+import { sqlClient } from "../db";
 import { getCurrentUser } from "../lib/auth";
 import { pagination } from "../lib/validation";
 import { queryPage } from "../db/pagination";
@@ -14,6 +15,10 @@ export const recommendationRoutes = new Elysia({ prefix: "/me" }).get(
   "/recommended-events",
   async ({ headers, query }) => {
     const user = (await getCurrentUser(headers.authorization))!;
+    const page = pagination(query.page, query.perPage);
+    const [preferences] = await sqlClient`SELECT personalize_recommendations FROM users WHERE id=${user.id}`;
+    if (preferences?.personalize_recommendations === false)
+      return { data: [], pagination: { page: page.page, perPage: page.perPage, total: 0 } };
     const result = await queryPage(
       `${EVENT_SELECT_SQL},NULL::text AS "registrationStatus",count(*) OVER()::int AS total,
     ${sameOrganizer} AS "sameOrganizer",${sharedTags} AS "sharedTags"
@@ -23,7 +28,7 @@ export const recommendationRoutes = new Elysia({ prefix: "/me" }).get(
       AND NOT EXISTS(SELECT 1 FROM registrations current_r WHERE current_r.event_id=e.id AND current_r.user_id=$1 AND current_r.status<>'cancelled')
       AND (${sameOrganizer} OR ${sharedTags}) ORDER BY e.start_at,e.id`,
       [user.id],
-      pagination(query.page, query.perPage),
+      page,
     );
     return {
       ...result,

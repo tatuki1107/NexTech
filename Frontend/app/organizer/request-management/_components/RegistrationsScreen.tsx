@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import GroupOutlined from "@mui/icons-material/GroupOutlined";
 import { useRef, useState } from "react";
 import { useOrganizer } from "../../_components/OrganizerProvider";
 import { ApiState, PageTitle, CONTROL } from "../../_components/ApiState";
@@ -10,6 +11,7 @@ import {
   errorMessage,
   formatDate,
   downloadCsv,
+  getAll,
   registrationLabels,
   type ManagedEvent,
   type Registration,
@@ -23,7 +25,7 @@ export default function RegistrationsScreen({
   eventId: string;
   acceptance?: boolean;
 }) {
-  const { organization } = useOrganizer();
+  const { organization, canEditEvents } = useOrganizer();
   const event = useResource<ManagedEvent>(
     managedEventPath(organization.id, eventId),
   );
@@ -35,9 +37,44 @@ export default function RegistrationsScreen({
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState("applied");
   const [busy, setBusy] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  const exportLock = useRef(false);
   const lock = useRef(false);
   const [error, setError] = useState("");
   const [undo, setUndo] = useState<string | null>(null);
+  function filterRows(data: Registration[]) {
+    const search = keyword.toLocaleLowerCase();
+    return data.filter((row) =>
+      (!status || row.status === status) &&
+      [row.user.displayName, row.user.fullName, row.user.email, row.id].some((value) => value?.toLocaleLowerCase().includes(search)),
+    ).sort((first, second) => sort === "name"
+      ? first.user.displayName.localeCompare(second.user.displayName, "ja")
+      : first.appliedAt.localeCompare(second.appliedAt));
+  }
+
+  async function exportCsv() {
+    if (exportLock.current) return;
+    exportLock.current = true;
+    setIsExporting(true);
+    setExportError("");
+    try {
+      const refreshed = await getAll<Registration>(`/events/${eventId}/registrations`);
+      downloadCsv("registrations.csv", [
+        ["申込番号", "表示名", "メール", "申込日時", "状態", "待機順位"],
+        ...filterRows(refreshed).map((entry) => [
+          entry.id, entry.user.displayName, entry.user.email, formatDate(entry.appliedAt),
+          registrationLabels[entry.status], entry.waitlistPosition?.toString() ?? "",
+        ]),
+      ]);
+    } catch (error) {
+      setExportError(errorMessage(error));
+    } finally {
+      exportLock.current = false;
+      setIsExporting(false);
+    }
+  }
+
   async function checkIn(id: string, cancel = false) {
     if (lock.current) return;
     lock.current = true;
@@ -70,20 +107,7 @@ export default function RegistrationsScreen({
     );
   const all = registrations.data;
   const eventStatus = event.data.status;
-  const rows = all
-    .filter(
-      (row) =>
-        (!status || row.status === status) &&
-        [row.user.displayName, row.user.fullName, row.user.email, row.id].some(
-          (value) =>
-            value?.toLocaleLowerCase().includes(keyword.toLocaleLowerCase()),
-        ),
-    )
-    .sort((a, b) =>
-      sort === "name"
-        ? a.user.displayName.localeCompare(b.user.displayName, "ja")
-        : a.appliedAt.localeCompare(b.appliedAt),
-    );
+  const rows = filterRows(all);
   const confirmed = all.filter((row) =>
     ["pending", "confirmed", "checked_in", "no_show"].includes(row.status),
   ).length;
@@ -168,19 +192,8 @@ export default function RegistrationsScreen({
         <button
           type="button"
           className={CONTROL}
-          onClick={() =>
-            downloadCsv("registrations.csv", [
-              ["申込番号", "表示名", "メール", "申込日時", "状態", "待機順位"],
-              ...rows.map((row) => [
-                row.id,
-                row.user.displayName,
-                row.user.email,
-                formatDate(row.appliedAt),
-                registrationLabels[row.status],
-                row.waitlistPosition?.toString() ?? "",
-              ]),
-            ])
-          }
+          onClick={() => void exportCsv()}
+          disabled={isExporting}
         >
           CSV出力
         </button>
@@ -193,7 +206,17 @@ export default function RegistrationsScreen({
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="overflow-auto rounded-xl border border-ol-neutral-primary bg-white">
+      {exportError && <ApiState error={exportError} retry={() => void exportCsv()} />}
+      {isExporting && <section className="grid gap-3 rounded-xl border border-ol-neutral-primary bg-white p-6" role="status">
+        <h3 className="font-bold">CSVを作成しています</h3>
+        <p className="text-sm text-fg-neutral-secondary">完了すると自動的にダウンロードされます。</p>
+        <progress className="h-2 w-full accent-fg-brand-primary" aria-label="CSVを作成しています" />
+      </section>}
+      {rows.length === 0 ? <section className="grid gap-3 rounded-xl border border-ol-neutral-primary bg-white p-6" role="status">
+        <GroupOutlined className="text-fg-brand-primary" aria-hidden="true" />
+        <h3 className="font-bold">{all.length ? "条件に一致する申込者はいません" : "申込者はまだいません"}</h3>
+        <p className="text-sm text-fg-neutral-secondary">{all.length ? "検索条件を変更して、もう一度お試しください。" : "イベントに申込があると、ここに申込者が表示されます。"}</p>
+      </section> : <div className="overflow-auto rounded-xl border border-ol-neutral-primary bg-white">
         <table className="w-full text-left">
           <thead>
             <tr>
@@ -226,7 +249,7 @@ export default function RegistrationsScreen({
                 </td>
                 <td className="p-4">
                   {acceptance ? (
-                    row.status === "confirmed" &&
+                    canEditEvents && row.status === "confirmed" &&
                     eventStatus === "published" ? (
                       <button
                         className={CONTROL}
@@ -236,7 +259,7 @@ export default function RegistrationsScreen({
                       >
                         受付する：{row.user.displayName}
                       </button>
-                    ) : row.status === "checked_in" &&
+                    ) : canEditEvents && row.status === "checked_in" &&
                       eventStatus === "published" ? (
                       <button
                         className={CONTROL}
@@ -253,6 +276,7 @@ export default function RegistrationsScreen({
                     <details>
                       <summary className="cursor-pointer">詳細</summary>
                       <p>氏名：{row.user.fullName ?? "未登録"}</p>
+                      {row.user.profileText && <p className="whitespace-pre-wrap">プロフィール：{row.user.profileText}</p>}
                       <p>受付日時：{formatDate(row.checkedInAt)}</p>
                     </details>
                   )}
@@ -261,14 +285,14 @@ export default function RegistrationsScreen({
             ))}
           </tbody>
         </table>
-        {!rows.length && <p className="p-6">対象の申込はありません。</p>}
-      </div>
+      </div>}
       <ConfirmDialog
         isOpen={undo !== null}
         title="受付を取り消しますか？"
         description="参加確定の状態に戻します。"
         confirmLabel={busy ? "処理中…" : "取り消す"}
         cancelLabel="戻る"
+        isBusy={busy}
         onConfirm={() => {
           if (undo) void checkIn(undo, true);
         }}

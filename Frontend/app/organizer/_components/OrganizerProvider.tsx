@@ -5,7 +5,6 @@ import {
   useEffect,
   useState,
   useRef,
-  type FormEvent,
 } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -17,13 +16,21 @@ import {
   type User,
 } from "../_lib/api";
 import { broadcastSessionChange } from "@/app/_lib/api";
-import { ApiState, BUTTON, CONTROL, LoginRequired } from "./ApiState";
+import CreateOrganization from "./CreateOrganization";
+import { ApiState } from "./ApiState";
+import AccountForm from "@/app/_components/AccountForm";
+import AccountLayout from "@/app/_components/AccountLayout";
+import SystemState from "@/app/_components/SystemState";
+import { usePathname } from "next/navigation";
 type Workspace = {
   user: User;
   organizations: Organization[];
   organization: Organization;
   select: (id: string) => void;
   reload: () => void;
+  canEditEvents: boolean;
+  canEditSettings: boolean;
+  canInviteMembers: boolean;
 };
 const Context = createContext<Workspace | null>(null);
 export const useOrganizer = () => {
@@ -31,66 +38,15 @@ export const useOrganizer = () => {
   if (!context) throw new Error("OrganizerProvider required");
   return context;
 };
-function CreateOrganization({ onCreated }: { onCreated: () => void }) {
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    const form = new FormData(event.currentTarget);
-    try {
-      await apiRequest("/organizers", {
-        method: "POST",
-        body: JSON.stringify({
-          name: form.get("name"),
-          slug: form.get("slug"),
-        }),
-      });
-      onCreated();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <form method="post" onSubmit={submit} className="max-w-xl space-y-4">
-      <noscript>ログインにはJavaScriptが必要です。</noscript>
-      <h1 className="text-2xl font-bold">主催者プロフィールを作成</h1>
-      <p>所属する主催者がありません。新しい主催者として登録できます。</p>
-      <label className="block">
-        主催者名
-        <input
-          name="name"
-          required
-          maxLength={100}
-          className={CONTROL + " block w-full"}
-        />
-      </label>
-      <label className="block">
-        識別名（半角英数字・ハイフン）
-        <input
-          name="slug"
-          required
-          pattern="[a-z0-9]+(-[a-z0-9]+)*"
-          maxLength={100}
-          className={CONTROL + " block w-full"}
-        />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <button disabled={busy} className={BUTTON}>
-        {busy ? "登録中…" : "主催者を作成"}
-      </button>
-    </form>
-  );
-}
 export default function OrganizerProvider({
   children,
+  termsPublished,
 }: {
   children: React.ReactNode;
+  termsPublished: boolean;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [result, setResult] = useState<{
     user: User;
     organizations: Organization[];
@@ -98,6 +54,7 @@ export default function OrganizerProvider({
   const [selectedId, setSelectedId] = useState("");
   const [error, setError] = useState("");
   const [anonymous, setAnonymous] = useState(false);
+  const [errorStatus, setErrorStatus] = useState<number>();
   const [revision, setRevision] = useState(0);
   const sessionGeneration = useRef(0);
   useEffect(() => {
@@ -122,6 +79,7 @@ export default function OrganizerProvider({
             console.warn("主催者の選択状態を復元できませんでした");
           }
           setError("");
+          setErrorStatus(undefined);
           setAnonymous(false);
         }
       } catch (e) {
@@ -131,7 +89,10 @@ export default function OrganizerProvider({
         ) {
           setResult(undefined);
           if (e instanceof ApiError && e.status === 401) setAnonymous(true);
-          else setError(errorMessage(e));
+          else {
+            setError(errorMessage(e));
+            setErrorStatus(e instanceof ApiError ? e.status : undefined);
+          }
         }
       }
     }
@@ -162,10 +123,12 @@ export default function OrganizerProvider({
   const reload = () => setRevision((value) => value + 1);
   if (anonymous)
     return (
-      <main className="p-10">
-        <LoginRequired />
-      </main>
+      <AccountLayout role="organizer">
+        <AccountForm role="organizer" returnTo={pathname ?? "/organizer"} />
+      </AccountLayout>
     );
+  if (errorStatus === 403) return <SystemState status={403} loginHref={"/organizer/login?" + new URLSearchParams({ returnTo: pathname ?? "/organizer" })} />;
+  if (errorStatus && errorStatus >= 500) return <SystemState status={500} fullscreen retry={reload} />;
   if (error || !result)
     return (
       <main className="p-10">
@@ -173,22 +136,14 @@ export default function OrganizerProvider({
       </main>
     );
   if (!result.organizations.length)
-    return (
-      <main className="p-10">
-        <CreateOrganization onCreated={reload} />
-      </main>
-    );
+    return <CreateOrganization onCreated={reload} termsPublished={termsPublished} />;
   const organizations = result.organizations.filter(
     (item) => item.status === "active",
   );
   const organization =
     organizations.find((item) => item.id === selectedId) ?? organizations[0];
   if (!organization)
-    return (
-      <main className="p-10">
-        <p>所属する主催者は現在停止中です。管理者にお問い合わせください。</p>
-      </main>
-    );
+    return <SystemState status={403} loginHref="/organizer/login" />;
   return (
     <Context.Provider
       value={{
@@ -196,6 +151,9 @@ export default function OrganizerProvider({
         organizations,
         organization,
         reload,
+        canEditEvents: result.user.roles.includes("admin") || organization.memberRole !== "viewer",
+        canEditSettings: result.user.roles.includes("admin") || ["owner", "admin", "member"].includes(organization.memberRole),
+        canInviteMembers: result.user.roles.includes("admin") || ["owner", "admin"].includes(organization.memberRole),
         select: (id) => {
           try {
             sessionStorage.setItem("nextech-organizer:" + result.user.id, id);
@@ -214,5 +172,5 @@ export default function OrganizerProvider({
 export async function logoutOrganizer() {
   await apiRequest("/auth/logout", { method: "POST" });
   broadcastSessionChange();
-  window.location.assign("/login");
+  window.location.assign("/organizer/login");
 }
