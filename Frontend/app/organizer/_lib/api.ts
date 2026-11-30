@@ -23,6 +23,7 @@ export type ManagedEvent = {
   title: string;
   summary: string | null;
   description: string;
+  hasImage?: boolean;
   participationConditions: string | null;
   category: Taxonomy | null;
   tags: Taxonomy[];

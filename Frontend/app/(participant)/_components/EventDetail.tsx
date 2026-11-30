@@ -54,7 +54,7 @@ export function EventDetail({
     <ParticipantShell showBack feedbackLayout>
       <article className="event-detail reportable-event">
         <div className="detail-image-wrap">
-          <EventImage eventId={event.id} detail />
+          <EventImage eventId={event.id} hasImage={event.hasImage && !event.isArchived} detail />
         </div>
         <div className="detail-body">
           <span className="category-chip">{event.categoryName}</span>

@@ -1,6 +1,7 @@
 export type EventDetailData = {
   id: string;
   title: string;
+  hasImage?: boolean;
   description: string;
   format: string | null;
   venueName: string | null;

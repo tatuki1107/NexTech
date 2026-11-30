@@ -9,11 +9,12 @@ export default function OrganizerSurface({ children, termsPublished }: { childre
   const pathname = usePathname();
   if (pathname === "/organizer/login" || pathname === "/organizer/invitation" ||
       pathname?.startsWith("/organizer/password-reset")) return children;
+  const isNewEvent = pathname === "/organizer/event-management/new";
   return (
     <OrganizerProvider termsPublished={termsPublished}>
-      <div className="flex min-h-dvh flex-col bg-bg-neutral-primary text-fg-neutral-primary md:flex-row">
+      <div className={`flex min-h-dvh flex-col text-fg-neutral-primary md:flex-row ${isNewEvent ? "bg-white" : "bg-bg-neutral-primary"}`}>
         <Sidebar />
-        <main className="min-w-0 flex-1 px-4 py-8 md:px-9 md:py-8">{children}</main>
+        <main className={`min-w-0 flex-1 ${isNewEvent ? "px-4 pt-6 pb-10 md:p-10" : "px-4 py-8 md:px-9 md:py-8"}`}>{children}</main>
       </div>
     </OrganizerProvider>
   );

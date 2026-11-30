@@ -5,6 +5,7 @@ export function ParticipantEventCard({ event }: { event: RegistrationEvent }) {
   return (
     <EventCard
       eventId={event.id}
+      hasImage={event.hasImage}
       title={event.title}
       date={formatEventDate(event.startAt, event.endAt)}
       format={event.format}

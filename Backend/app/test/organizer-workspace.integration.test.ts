@@ -82,6 +82,53 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")(
       first = ids[0];
       await sqlClient`INSERT INTO registrations(event_id,user_id,status) VALUES(${ids[0]},${owner},'confirmed'),(${ids[1]},${owner},'confirmed'),(${ids[0]},${member},'checked_in'),(${ids[1]},${outsider},'cancelled'),(${ids[2]},${outsider},'confirmed')`;
     });
+    test("saves event images with the draft, protects access and allows removal with the current version", async () => {
+      const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2XkAAAAASUVORK5CYII=";
+      const createPath = "/organizers/" + org + "/events";
+      const invalid = await call(createPath, ownerToken, "POST", {
+        title: "Invalid image",
+        imageBase64: Buffer.from("<svg/>").toString("base64"),
+      });
+      expect(invalid.status).toBe(422);
+      const created = await call(createPath, ownerToken, "POST", {
+        title: "Event with image",
+        description: "Cover image lifecycle",
+        categoryId: category,
+        format: "offline",
+        venueName: "Hall",
+        startAt: "2099-03-12T10:00:00Z",
+        endAt: "2099-03-12T11:00:00Z",
+        capacity: 12,
+        imageBase64: png,
+      });
+      expect(created.status).toBe(201);
+      expect(created.body.data.hasImage).toBe(true);
+      const eventPath = "/events/" + created.body.data.id;
+      const imageUrl = "http://localhost/api/v1" + eventPath + "/image";
+      const getImage = (token?: string) => app.handle(new Request(imageUrl, {
+        headers: token ? { authorization: "Bearer " + token } : {},
+      }));
+      expect((await getImage()).status).toBe(404);
+      expect((await getImage(outsiderToken)).status).toBe(404);
+      const preview = await getImage(ownerToken);
+      expect(preview.headers.get("content-type")).toBe("image/png");
+      expect(Buffer.from(await preview.arrayBuffer()).toString("base64")).toBe(png);
+      const published = await call(eventPath + "/status", ownerToken, "PATCH", { status: "published" });
+      expect(published.status).toBe(200);
+      expect((await getImage()).status).toBe(200);
+      const stale = await call(eventPath, ownerToken, "PATCH", {
+        expectedVersion: created.body.data.version,
+        imageBase64: null,
+      });
+      expect(stale.status).toBe(409);
+      const removed = await call(eventPath, ownerToken, "PATCH", {
+        expectedVersion: published.body.data.version,
+        imageBase64: null,
+      });
+      expect(removed.status).toBe(200);
+      expect(removed.body.data.hasImage).toBe(false);
+      expect((await getImage()).status).toBe(404);
+    });
     test("lists paginated memberships including legacy owners and real contact fields", async () => {
       const result = await call("/me/organizers?perPage=1&page=1", ownerToken);
       expect(result.status).toBe(200);

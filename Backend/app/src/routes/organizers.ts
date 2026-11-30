@@ -14,8 +14,10 @@ import { queryPage } from "../db/pagination";
 import { WAITLIST_RANK_SQL, promoteWaitlist } from "../services/registrations";
 import { changeEventStatus } from "../services/event-status";
 import { validateEventContent } from "../services/event-validation";
+import { MAX_EVENT_IMAGE_BASE64_LENGTH, parseEventImage, saveEventImage } from "../services/event-images";
 
 const eventFields = {
+  imageBase64: t.Optional(t.Nullable(t.String({ maxLength: MAX_EVENT_IMAGE_BASE64_LENGTH }))),
   title: t.String({ minLength: 1, maxLength: 160, pattern: "\\S" }),
   summary: t.Optional(t.String({ maxLength: 300 })),
   description: t.String(),
@@ -156,6 +158,8 @@ export const organizerRoutes = new Elysia()
     async ({ headers, params, body, set }) => {
       const user = (await getCurrentUser(headers.authorization))!;
       await requireOrganizerAccess(user, params.organizerId, "edit-event");
+      const { imageBase64, ...eventFieldsForLog } = body;
+      const image = parseEventImage(imageBase64);
       validateEventContent({
         status: "draft",
         start_at: body.startAt,
@@ -172,7 +176,8 @@ export const organizerRoutes = new Elysia()
           ${body.capacity ?? null},${body.waitlistEnabled ?? false},${body.applicationStartAt ?? null},${body.applicationDeadline ?? null},${body.participationConditions ?? null}) RETURNING id`;
         for (const tagId of body.tagIds ?? [])
           await tx`INSERT INTO event_tags (event_id,tag_id) VALUES (${event.id},${tagId}) ON CONFLICT DO NOTHING`;
-        await tx`INSERT INTO event_change_logs (event_id,changed_by_user_id,change_type,after_data) VALUES (${event.id},${user.id},'created',${JSON.stringify(body)}::jsonb)`;
+        await saveEventImage(tx, event.id, image);
+        await tx`INSERT INTO event_change_logs (event_id,changed_by_user_id,change_type,after_data) VALUES (${event.id},${user.id},'created',${JSON.stringify(eventFieldsForLog)}::jsonb)`;
         return event.id as string;
       });
       set.status = 201;
@@ -191,6 +196,8 @@ export const organizerRoutes = new Elysia()
     async ({ headers, params, body }) => {
       const user = (await getCurrentUser(headers.authorization))!;
       await requireEventAccess(user, params.eventId, "edit-event");
+      const { imageBase64, ...eventFieldsForLog } = body;
+      const image = parseEventImage(imageBase64);
       await sqlClient.begin(async (tx) => {
         const [current] =
           await tx`SELECT * FROM events WHERE id=${params.eventId} FOR UPDATE`;
@@ -266,8 +273,9 @@ export const organizerRoutes = new Elysia()
           for (const tagId of new Set(body.tagIds ?? []))
             await tx`INSERT INTO event_tags(event_id,tag_id) VALUES (${params.eventId},${tagId})`;
         }
+        await saveEventImage(tx, params.eventId, image);
         await tx`INSERT INTO event_change_logs (event_id,changed_by_user_id,change_type,before_data,after_data)
-      VALUES (${params.eventId},${user.id},'updated',${JSON.stringify(current)}::jsonb,${JSON.stringify(body)}::jsonb)`;
+      VALUES (${params.eventId},${user.id},'updated',${JSON.stringify(current)}::jsonb,${JSON.stringify(eventFieldsForLog)}::jsonb)`;
       });
       return { data: await getEventById(params.eventId, user, true) };
     },

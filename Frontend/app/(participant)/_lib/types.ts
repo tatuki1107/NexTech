@@ -9,6 +9,7 @@ export type NamedItem = { id: string; name: string; slug: string };
 export type ParticipantEvent = {
   id: string;
   title: string;
+  hasImage?: boolean;
   summary?: string | null;
   description?: string;
   format: string;

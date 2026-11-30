@@ -23,6 +23,7 @@ import { EventFormatOptions } from "./EventFormatOptions";
 import ParticipantStatus from "./ParticipantStatus";
 
 type ApiEvent = {
+  hasImage?: boolean;
   tagNames?: string[];
   id: string;
   title: string;
@@ -499,6 +500,7 @@ export function EventSearch() {
             {filteredEvents.map((event) => (
               <EventCard
                 eventId={event.id}
+                hasImage={event.hasImage}
                 title={event.title}
                 date={formatEventDate(event.startAt, event.endAt)}
                 format={event.format}

@@ -4,6 +4,7 @@ import {
 
 import {
     boolean,
+    customType,
     index,
     integer,
     pgTable,
@@ -17,6 +18,8 @@ import {
     jsonb,
     check,
     } from "drizzle-orm/pg-core";
+
+    const bytea = customType<{ data: Uint8Array }>({ dataType: () => "bytea" });
 
     export const users = pgTable(
     "users",
@@ -146,6 +149,19 @@ export const organizerInvitations = pgTable("organizer_invitations", {
         .defaultNow(),
     },
     (table) => [uniqueIndex("tags_slug_unique").on(table.slug)],
+    );
+
+    export const eventImages = pgTable(
+    "event_images",
+    {
+        eventId: uuid("event_id").primaryKey().references(() => events.id, { onDelete: "cascade" }),
+        contentType: varchar("content_type", { length: 16 }).notNull(),
+        data: bytea("data").notNull(),
+    },
+    (table) => [
+        check("event_images_content_type", sql`${table.contentType} in ('image/jpeg', 'image/png', 'image/webp')`),
+        check("event_images_data_size", sql`octet_length(${table.data}) between 1 and 1048576`),
+    ],
     );
 
     export const events = pgTable(
