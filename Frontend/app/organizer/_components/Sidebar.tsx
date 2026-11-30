@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import AccountSwitcher from "./AccountSwitcher";
+import styles from "./organizer-sidebar.module.css";
 
 type MenuItem = {
   label: string;
@@ -12,7 +13,6 @@ type MenuItem = {
   iconSrc: string;
 };
 
-// リンクは仮
 const menuItems: MenuItem[] = [
   {
     label: "ダッシュボード",
@@ -42,7 +42,7 @@ const menuItems: MenuItem[] = [
   {
     label: "設定",
     href: "/organizer/settings",
-    iconSrc: "/icons/settingsIcon_wh.svg",
+    iconSrc: "/icons/organizerSettingsIcon.svg",
   },
 ];
 
@@ -50,12 +50,11 @@ export default function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex w-full shrink-0 flex-col bg-bg-accent-darkblue p-4 text-fg-inverse-primary md:sticky md:top-0 md:h-screen md:w-65 md:self-start">
-      <div className="mb-4 flex items-center gap-2 px-3 font-bold md:mb-16">
-        <div className="text-[36px] text-fg-brand-primary">N</div>
-        <div className="text-[24px]">NexTech</div>
+    <nav aria-label="主催者メニュー" className={styles.sidebar}>
+      <div className={styles.header}>
+        <div className={styles.logo}><span aria-hidden="true">N</span>NexTech</div>
       </div>
-      <ul className="flex flex-row items-center gap-2 overflow-x-auto md:flex-1 md:flex-col md:overflow-y-auto">
+      <ul className={styles.navigation}>
         {menuItems.map((item) => {
           const isActive =
             item.href === "/organizer"
@@ -67,9 +66,7 @@ export default function Sidebar() {
               <Link
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex items-center gap-4 rounded-xl w-50 h-14 px-4 py-6 text-xs ${
-                  isActive ? "bg-fg-brand-primary" : "hover:bg-[#002A7F]"
-                }`}
+                className={styles.navLink}
               >
                 <Image src={item.iconSrc} alt="" width={24} height={24} />
                 {item.label}

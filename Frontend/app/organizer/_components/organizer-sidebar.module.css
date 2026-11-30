@@ -1,0 +1,112 @@
+@font-face {
+  font-family: "NexTech Inter";
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.sidebar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  background: var(--color-bg-accent-darkblue);
+  color: white;
+  font-family: "NexTech Inter", Arial, sans-serif;
+}
+
+.header { padding: 30px 30px 0; }
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.logo span { color: var(--color-fg-brand-primary); font-size: 36px; }
+
+.navigation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.navLink img { flex: none; }
+.navLink:hover, .navLink:focus-visible { background: #002a7f; }
+.navLink[aria-current="page"] { background: var(--color-fg-brand-primary); }
+
+.account {
+  position: relative;
+  margin: 0 1px;
+  border-top: 1px solid rgb(227 228 232 / 20%);
+}
+
+.accountToggle {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 20px 22px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+}
+
+.accountName { display: grid; gap: 6px; line-height: 1.2; }
+.accountName strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 500; }
+.accountName span { font-size: 14px; }
+.chevron { transform: rotate(90deg); }
+.accountToggle[aria-expanded="true"] .chevron { transform: rotate(-90deg); }
+
+.accountMenu {
+  padding: 12px 22px 18px;
+  border-radius: 12px 12px 0 0;
+  background: var(--color-bg-accent-darkblue);
+  font-size: 14px;
+}
+
+.accountMenu p { margin-bottom: 8px; font-weight: 600; }
+.accountMenu button, .accountMenu a {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.accountMenu li button, .accountMenu button:hover, .accountMenu a:hover { background: #002a7f; }
+.accountMenu button[aria-pressed="true"] { background: var(--color-fg-brand-primary); }
+.accountMenu li + li { margin-top: 4px; }
+.accountMenu ul { max-height: 11rem; overflow-y: auto; margin-bottom: 8px; }
+
+@media (min-width: 768px) {
+  .sidebar { position: sticky; top: 0; align-self: flex-start; width: 260px; height: 100dvh; }
+  .navigation { display: flex; flex: 1; flex-direction: column; margin-top: 64px; padding: 0 30px; overflow-y: auto; }
+  .navLink { gap: 16px; min-height: 56px; padding: 16px 24px; font-size: 16px; white-space: nowrap; }
+  .account { margin-bottom: 39px; }
+  .accountToggle { min-height: 114px; }
+  .accountMenu { position: absolute; z-index: 2; right: 0; bottom: 100%; left: 0; }
+}
