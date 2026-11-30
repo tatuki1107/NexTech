@@ -8,6 +8,7 @@ import { EventImage } from "./EventImage";
 
 export function EventCard({
   eventId,
+  hasImage,
   title,
   date,
   format,
@@ -17,6 +18,7 @@ export function EventCard({
   organizer,
 }: {
   eventId: string;
+  hasImage?: boolean;
   title: string;
   date: string;
   format: string | null;
@@ -35,7 +37,7 @@ export function EventCard({
         </div>
         {seatsLeft !== undefined && <span className="seats-left">残り {seatsLeft} 席</span>}
       </div>
-      <EventImage eventId={eventId} />
+      <EventImage eventId={eventId} hasImage={hasImage} />
       <div className="event-card-body">
         <h2>{title}</h2>
         <p>

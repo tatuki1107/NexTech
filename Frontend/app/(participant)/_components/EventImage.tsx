@@ -8,8 +8,8 @@ const DEMO_COVERS = new Map([
   ["43af73f7-1aba-4ae7-8d13-018b22a3e003", "/demo-events/cloud.webp"],
 ]);
 
-export function EventImage({ eventId, detail = false }: { eventId: string; detail?: boolean }) {
-  const cover = DEMO_COVERS.get(eventId);
+export function EventImage({ eventId, detail = false, hasImage = false }: { eventId: string; detail?: boolean; hasImage?: boolean }) {
+  const cover = hasImage ? `/api/v1/events/${encodeURIComponent(eventId)}/image` : DEMO_COVERS.get(eventId);
   if (cover) {
     return (
       <div className="event-image event-cover">
@@ -19,6 +19,7 @@ export function EventImage({ eventId, detail = false }: { eventId: string; detai
           fill
           sizes={detail ? "(max-width: 430px) 100vw, 430px" : "(max-width: 430px) calc(100vw - 58px), 372px"}
           loading={detail ? "eager" : "lazy"}
+          unoptimized={hasImage}
         />
       </div>
     );

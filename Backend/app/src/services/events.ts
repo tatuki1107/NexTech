@@ -4,6 +4,7 @@ import { notFound } from "../lib/errors";
 
 const eventSelect = `
   SELECT e.id,e.title,e.summary,e.description,e.participation_conditions AS "participationConditions",e.format,e.venue_name AS "venueName",e.address,
+    EXISTS (SELECT 1 FROM event_images i WHERE i.event_id=e.id) AS "hasImage",
     e.online_url AS "onlineUrl",e.start_at AS "startAt",e.end_at AS "endAt",e.capacity,
     e.waitlist_enabled AS "waitlistEnabled",e.application_start_at AS "applicationStartAt",
     e.application_deadline AS "applicationDeadline",e.status,e.visibility,e.published_at AS "publishedAt",e.updated_at AS "updatedAt",e.created_at AS "createdAt",e.version,

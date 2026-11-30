@@ -12,6 +12,7 @@ import {
 import { EVENT_SELECT_SQL, getEventById } from "../services/events";
 import { ApiError, notFound } from "../lib/errors";
 import { queryPage } from "../db/pagination";
+import { getEventImage } from "../services/event-images";
 
 export const publicRoutes = new Elysia()
   .get("/categories", async () => ({
@@ -146,6 +147,12 @@ export const publicRoutes = new Elysia()
     {
       params: t.Object({ eventId: t.String({ pattern: UUID_PATTERN }) }),
     },
+  )
+  .get(
+    "/events/:eventId/image",
+    async ({ params, headers }) =>
+      getEventImage(params.eventId, await getCurrentUser(headers.authorization, true)),
+    { params: t.Object({ eventId: t.String({ pattern: UUID_PATTERN }) }) },
   )
   .get(
     "/organizers/:organizerId",

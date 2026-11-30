@@ -1062,6 +1062,29 @@ paths:
           $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+  "/events/{eventId}/image":
+    get:
+      tags:
+        - Events
+      summary: イベント画像取得
+      description: 公開イベントの画像は誰でも取得できる。下書きや非公開イベントの画像は、編集画面などで権限のある主催者・管理者が取得できる。
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+      responses:
+        "200":
+          description: 取得成功
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        "404":
+          $ref: "#/components/responses/NotFoundError"
   "/events/{eventId}/registrations":
     post:
       tags:
@@ -2764,6 +2787,9 @@ components:
           format: uuid
         title:
           type: string
+        hasImage:
+          type: boolean
+          description: アップロード済みのイベント画像がある場合はtrue。
         summary:
           type: string
           nullable: true
@@ -2863,6 +2889,12 @@ components:
           minLength: 1
           maxLength: 160
           pattern: '\S'
+        imageBase64:
+          type: string
+          format: byte
+          nullable: true
+          maxLength: 1398104
+          description: JPEG、PNG、WebP画像のBase64。変換前の画像は最大1 MiB。
         summary:
           type: string
           maxLength: 300
@@ -2928,6 +2960,12 @@ components:
         expectedVersion:
           type: integer
           minimum: 1
+        imageBase64:
+          type: string
+          format: byte
+          nullable: true
+          maxLength: 1398104
+          description: JPEG、PNG、WebP画像のBase64。変換前の画像は最大1 MiB。省略で維持し、nullで削除する。
         title:
           type: string
           minLength: 1

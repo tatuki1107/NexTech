@@ -1,6 +1,8 @@
 const ACCESS_COOKIE = "nextechAccessToken";
 const REFRESH_COOKIE = "nextechRefreshToken";
 const uuid = "[0-9a-fA-F-]{36}";
+const eventImagePath = new RegExp(`^events/${uuid}/image$`);
+const eventImageContentTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export function isOrganizerEndpoint(path: string, method: string): boolean {
   const rules: Array<[string, RegExp]> = [
@@ -50,6 +52,7 @@ export function isParticipantEndpoint(path: string, method: string): boolean {
     ["GET", /^(categories|tags|events|me)$/],
     ["PATCH", /^me$/],
     ["GET", new RegExp(`^(events|organizers)/${uuid}$`)],
+    ["GET", eventImagePath],
     ["POST", new RegExp(`^events/${uuid}/(registrations|reports)$`)],
     ["POST", /^support\/contacts$/],
     ["DELETE", new RegExp(`^events/${uuid}/registration$`)],
@@ -175,6 +178,14 @@ export async function proxyParticipantApi(
     }
     if (upstream.status === 204)
       return new Response(null, { status: 204, headers: outgoing });
+    if (upstream.ok && request.method === "GET" && eventImagePath.test(path)) {
+      const contentType = upstream.headers.get("content-type") ?? "";
+      if (!eventImageContentTypes.has(contentType))
+        return error(502, "INVALID_RESPONSE", "画像を取得できませんでした");
+      outgoing.set("content-type", contentType);
+      outgoing.set("x-content-type-options", "nosniff");
+      return new Response(upstream.body, { status: 200, headers: outgoing });
+    }
     if (upstream.status === 503 && (path.includes("password-reset") || path.includes("/invitations") || path === "support/contacts"))
       return error(503, "SERVICE_UNAVAILABLE", "メール送信サービスを利用できません。時間をおいて再度お試しください。");
     if (upstream.status >= 500)
