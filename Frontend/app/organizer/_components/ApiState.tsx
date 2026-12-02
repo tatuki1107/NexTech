@@ -15,7 +15,15 @@ export function ApiState({
       className="space-y-4 rounded-xl border border-ol-neutral-primary bg-white p-6"
       role={error ? "alert" : "status"}
     >
-      {error && <><WarningAmberOutlined aria-hidden="true" className="text-fg-warning-primary" /><h2 className="font-bold">データを取得できませんでした</h2></>}
+      {error && (
+        <>
+          <WarningAmberOutlined
+            aria-hidden="true"
+            className="text-fg-warning-primary"
+          />
+          <h2 className="font-bold">データを取得できませんでした</h2>
+        </>
+      )}
       <p>{error ?? "読み込み中…"}</p>
       {error && retry && (
         <button type="button" onClick={retry} className={CONTROL}>
@@ -35,12 +43,14 @@ export function PageTitle({
   children?: React.ReactNode;
 }) {
   return (
-    <header className={description
-      ? "-mx-4 -mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-ol-neutral-primary bg-white px-4 py-6 md:-mx-9 md:px-9"
-      : "flex flex-wrap items-center justify-between gap-4"}>
+    <header className="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 className="text-3xl font-bold">{title}</h1>
-        {description && <p className="mt-2 text-sm text-fg-neutral-secondary">{description}</p>}
+        <h1 className="text-3xl font-bold text-fg-neutral-primary">{title}</h1>
+        {description && (
+          <p className="mt-2 text-xs text-fg-neutral-secondary">
+            {description}
+          </p>
+        )}
       </div>
       {children}
     </header>
