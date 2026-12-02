@@ -1,9 +1,10 @@
-import RegistrationsScreen from "../../request-management/_components/RegistrationsScreen";
+import AcceptanceScreen from "../_components/AcceptanceScreen";
+
 export default async function Page({
   params,
 }: {
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId } = await params;
-  return <RegistrationsScreen eventId={eventId} acceptance />;
+  return <AcceptanceScreen eventId={eventId} />;
 }
