@@ -26,7 +26,7 @@ export default function EventRequestTable({ events }: EventRequestTableProps) {
             <th scope="col" className={CELL}>
               イベント
             </th>
-            <th scope="col" className={`${CELL} w-25 text-center`}>
+            <th scope="col" className={`${CELL} w-32 text-center`}>
               申込
             </th>
             <th scope="col" className={`${CELL} w-25 text-center`}>
@@ -55,14 +55,10 @@ export default function EventRequestTable({ events }: EventRequestTableProps) {
                 </p>
               </td>
               <td
-                className={`${CELL} text-center text-base font-bold text-fg-neutral-primary`}
+                className={`${CELL} whitespace-nowrap text-center text-base font-bold text-fg-neutral-primary`}
               >
-                {event.applied}{event.capacity != null && ` / ${event.capacity}`}
-                {event.capacity != null && (
-                  <span className="block whitespace-nowrap text-xs font-normal text-fg-neutral-secondary">
-                    残り {Math.max(0, event.capacity - event.applied)} 枠
-                  </span>
-                )}
+                {event.applied}
+                {event.capacity != null && ` / ${event.capacity}`}
               </td>
               <td
                 className={`${CELL} text-center text-base font-bold text-fg-neutral-primary`}
