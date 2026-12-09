@@ -42,7 +42,7 @@ type EventManagementActionsProps = {
   onChanged: () => void;
   canEdit?: boolean;
   // 一覧はよく使う操作だけ、詳細は状態を変える操作を出す(押し間違いを減らすため)
-  variant: "list" | "detail";
+  variant: "list" | "detail" | "cancel";
 };
 
 export default function EventManagementActions({
@@ -120,6 +120,17 @@ export default function EventManagementActions({
             </button>
           )}
         </div>
+      ) : variant === "cancel" ? (
+        canChange && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => open("cancelled")}
+            className={CARD_BUTTON.danger}
+          >
+            開催中止
+          </button>
+        )
       ) : (
         canChange && (
           <div className="flex flex-wrap gap-3">
