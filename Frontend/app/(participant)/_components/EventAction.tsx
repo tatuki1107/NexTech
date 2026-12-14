@@ -1,15 +1,17 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { apiRequest, errorMessage } from "../_lib/api";
 import { formatEventDate, type EventDetailData } from "../_lib/event-detail";
 import { useParticipant } from "./ParticipantProvider";
 import { getEventActionPolicy } from "../_lib/event-action";
 export function EventAction({
   event,
+  now,
   onChanged,
   notice,
 }: {
   event: EventDetailData;
+  now: number;
   onChanged: (message: string) => void;
   notice?: string;
 }) {
@@ -18,14 +20,9 @@ export function EventAction({
   const confirmation = useRef<HTMLDialogElement>(null);
   const [confirmationError, setConfirmationError] = useState("");
   const [message, setMessage] = useState("");
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
   const policy = getEventActionPolicy(event, now);
   const registered = policy.kind === "cancel";
-  const waitlisted = event.seatsLeft === 0;
+  const waitlisted = !registered && !policy.disabledReason && event.seatsLeft === 0;
   const applyLabel = waitlisted ? "キャンセル待ちに申し込む" : "申し込む";
   const confirmationTitle = registered
     ? "申込をキャンセルしますか？"

@@ -1,4 +1,5 @@
 import type { EventDetailData } from "./event-detail";
+import { getEventAvailability } from "./event-availability";
 
 type EventActionPolicy = {
   kind: "apply" | "cancel" | "history";
@@ -30,16 +31,10 @@ export function getEventActionPolicy(
           ? "この申込はキャンセルできません"
           : undefined,
     };
-  if (
-    started ||
-    (event.applicationDeadline &&
-      new Date(event.applicationDeadline).getTime() < now)
-  )
+  const availability = getEventAvailability(event, now);
+  if (availability === "closed" || availability === "ended")
     return { kind: "apply", disabledReason: "申込受付は終了しました" };
-  if (
-    event.applicationStartAt &&
-    new Date(event.applicationStartAt).getTime() > now
-  )
+  if (availability === "upcoming")
     return { kind: "apply", disabledReason: "申込受付開始前です" };
   if (event.seatsLeft === 0 && !event.waitlistEnabled)
     return { kind: "apply", disabledReason: "満席です" };

@@ -7,7 +7,9 @@ import { ParticipantEventCard } from "./ParticipantEventCard";
 import { RequireLogin } from "./RequireLogin";
 import { ApiState } from "./ApiState";
 import { mergeRegistrationHistory } from "../_lib/registration-history";
+import { useEventClock } from "../_lib/use-event-clock";
 function MyEventList() {
+  const now = useEventClock();
   const [view, setView] = useState("upcoming");
   const { user } = useParticipant();
   const { data, error, loading, reload } = useApiData<Registration[]>(
@@ -73,7 +75,7 @@ function MyEventList() {
                 {row.status === "cancelled" && (
                   <p className="cancelled-registration-label">キャンセル済み</p>
                 )}
-                <ParticipantEventCard event={row.event} />
+                <ParticipantEventCard event={{ ...row.event, effectiveStartAt: row.effectiveStartAt }} now={now} />
               </div>
             ))}
           </div>
@@ -88,7 +90,7 @@ function MyEventList() {
           retry={recommendations.reload}
         />
         {recommendations.data?.map((event) => (
-          <ParticipantEventCard event={event} key={event.id} />
+          <ParticipantEventCard event={event} now={now} key={event.id} />
         ))}
         {recommendations.data?.length === 0 && (
           <p className="empty-state">おすすめイベントはありません。</p>
