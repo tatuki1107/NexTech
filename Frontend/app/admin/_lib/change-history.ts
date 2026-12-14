@@ -65,6 +65,11 @@ export function historySummary(section: RecordSection, row: Change) {
     })
     .map(([, label]) => label);
   if (row.changeType === "updated" && Object.hasOwn(after, "tagIds")) fields.push("タグ");
+  if (section === "events") {
+    if (after.imageChange === "added") fields.push("イベント画像を追加");
+    if (after.imageChange === "replaced") fields.push("イベント画像を差し替え");
+    if (after.imageChange === "removed") fields.push("イベント画像を削除");
+  }
   const reason = row.reason ?? after.reason;
   return [transition, fields.join("、"), typeof reason === "string" ? reason : ""]
     .filter(Boolean).join(" / ");

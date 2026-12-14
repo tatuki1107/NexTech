@@ -104,6 +104,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")(
       expect(created.status).toBe(201);
       expect(created.body.data.hasImage).toBe(true);
       const eventPath = "/events/" + created.body.data.id;
+      const eventId = created.body.data.id;
       const imageUrl = "http://localhost/api/v1" + eventPath + "/image";
       const getImage = (token?: string) => app.handle(new Request(imageUrl, {
         headers: token ? { authorization: "Bearer " + token } : {},
@@ -116,18 +117,35 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")(
       const published = await call(eventPath + "/status", ownerToken, "PATCH", { status: "published" });
       expect(published.status).toBe(200);
       expect((await getImage()).status).toBe(200);
+      await sqlClient`UPDATE events SET visibility='unlisted' WHERE id=${eventId}`;
+      expect((await call(eventPath)).status).toBe(200);
+      expect((await getImage()).status).toBe(200);
+      await sqlClient`UPDATE events SET visibility='private' WHERE id=${eventId}`;
+      expect((await call(eventPath, outsiderToken)).status).toBe(404);
+      expect((await getImage(outsiderToken)).status).toBe(404);
+      expect((await getImage(ownerToken)).status).toBe(200);
       const stale = await call(eventPath, ownerToken, "PATCH", {
         expectedVersion: created.body.data.version,
         imageBase64: null,
       });
       expect(stale.status).toBe(409);
-      const removed = await call(eventPath, ownerToken, "PATCH", {
+      const replaced = await call(eventPath, ownerToken, "PATCH", {
         expectedVersion: published.body.data.version,
+        imageBase64: png,
+      });
+      expect(replaced.status).toBe(200);
+      const removed = await call(eventPath, ownerToken, "PATCH", {
+        expectedVersion: replaced.body.data.version,
         imageBase64: null,
       });
       expect(removed.status).toBe(200);
       expect(removed.body.data.hasImage).toBe(false);
-      expect((await getImage()).status).toBe(404);
+      expect((await getImage(ownerToken)).status).toBe(404);
+      const imageLogs = await sqlClient<{ change: string; hasImageBytes: boolean }[]>`SELECT after_data->>'imageChange' AS change,
+        after_data ? 'imageBase64' AS "hasImageBytes"
+        FROM event_change_logs WHERE event_id=${eventId} AND after_data ? 'imageChange'`;
+      expect(imageLogs.map((row) => row.change).sort()).toEqual(["added", "removed", "replaced"]);
+      expect(imageLogs.every((row) => !row.hasImageBytes)).toBe(true);
     });
     test("lists paginated memberships including legacy owners and real contact fields", async () => {
       const result = await call("/me/organizers?perPage=1&page=1", ownerToken);

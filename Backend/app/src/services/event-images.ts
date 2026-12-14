@@ -39,17 +39,19 @@ export async function saveEventImage(
   tx: Pick<typeof sqlClient, "unsafe">,
   eventId: string,
   image: ReturnType<typeof parseEventImage>,
-) {
+): Promise<"added" | "replaced" | "removed" | undefined> {
   if (image === undefined) return;
   if (image === null) {
-    await tx.unsafe("DELETE FROM event_images WHERE event_id=$1", [eventId]);
-    return;
+    const removed = await tx.unsafe("DELETE FROM event_images WHERE event_id=$1 RETURNING event_id", [eventId]);
+    return removed.length ? "removed" : undefined;
   }
+  const existing = await tx.unsafe("SELECT 1 FROM event_images WHERE event_id=$1", [eventId]);
   await tx.unsafe(
     `INSERT INTO event_images (event_id, content_type, data) VALUES ($1, $2, $3)
      ON CONFLICT (event_id) DO UPDATE SET content_type=EXCLUDED.content_type, data=EXCLUDED.data`,
     [eventId, image.contentType, image.bytes],
   );
+  return existing.length ? "replaced" : "added";
 }
 
 export async function getEventImage(eventId: string, user: CurrentUser | null) {
@@ -57,12 +59,12 @@ export async function getEventImage(eventId: string, user: CurrentUser | null) {
     content_type: string;
     data: Uint8Array;
     organizer_id: string;
-    publicly_visible: boolean;
+    visible_by_link: boolean;
   }[]>`SELECT i.content_type, i.data, e.organizer_id,
-    (e.status='published' AND e.visibility='public' AND o.status='active') AS publicly_visible
+    (e.status='published' AND e.visibility<>'private' AND o.status='active') AS visible_by_link
     FROM event_images i JOIN events e ON e.id=i.event_id JOIN organizers o ON o.id=e.organizer_id
     WHERE i.event_id=${eventId}`;
-  if (!image || (!image.publicly_visible && (!user || !(await canManageOrganizer(user, image.organizer_id)))))
+  if (!image || (!image.visible_by_link && (!user || !(await canManageOrganizer(user, image.organizer_id)))))
     throw notFound("イベント画像が見つかりません");
   return new Response(Uint8Array.from(image.data), {
     headers: {

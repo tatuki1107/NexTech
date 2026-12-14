@@ -103,10 +103,26 @@
 .accountMenu ul { max-height: 11rem; overflow-y: auto; margin-bottom: 8px; }
 
 @media (min-width: 768px) {
-  .sidebar { position: sticky; top: 0; align-self: flex-start; width: 260px; height: 100dvh; }
+  .sidebar {
+    --account-bottom-gap: 39px;
+    --account-toggle-height: 114px;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    width: 260px;
+    height: 100dvh;
+  }
   .navigation { display: flex; flex: 1; flex-direction: column; margin-top: 64px; padding: 0 30px; overflow-y: auto; }
   .navLink { gap: 16px; min-height: 56px; padding: 16px 24px; font-size: 16px; white-space: nowrap; }
-  .account { margin-bottom: 39px; }
-  .accountToggle { min-height: 114px; }
-  .accountMenu { position: absolute; z-index: 2; right: 0; bottom: 100%; left: 0; }
+  .account { flex: none; margin-bottom: var(--account-bottom-gap); }
+  .accountToggle { height: var(--account-toggle-height); }
+  .accountMenu {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    max-height: calc(100dvh - var(--account-bottom-gap) - var(--account-toggle-height) - 9px);
+    overflow-y: auto;
+  }
 }
