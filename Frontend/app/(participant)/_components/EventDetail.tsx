@@ -9,6 +9,8 @@ import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import FmdGoodOutlinedIcon from "@mui/icons-material/FmdGoodOutlined";
 import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
 import type { FocusEvent } from "react";
+import { eventAvailabilityLabels, getEventAvailability } from "../_lib/event-availability";
+import { useEventClock } from "../_lib/use-event-clock";
 
 import {
   formatEventDate,
@@ -41,7 +43,10 @@ export function EventDetail({
   onChanged: (message: string) => void;
   notice?: string;
 }) {
-  const deadline = formatDeadline(event.applicationDeadline);
+  const now = useEventClock();
+  const availability = getEventAvailability(event, now);
+  const isOpen = availability === "open";
+  const deadline = formatDeadline(event.applicationDeadline, now);
   const applicationRate = event.capacity ? Math.min(
     100,
     Math.round((event.applicationCount / event.capacity) * 100),
@@ -127,15 +132,18 @@ export function EventDetail({
                   <h2 id="application-status-title">申込状況</h2>
                   <p>
                     <strong>{event.applicationCount} / {event.capacity}名</strong> 申し込み{" "}
-                    <span className={isLowSeats ? "is-low-availability" : ""}>（残り{event.seatsLeft}枠）</span>
+                    {isOpen && <span className={isLowSeats ? "is-low-availability" : ""}>（残り{event.seatsLeft}枠）</span>}
                   </p>
                   <div className="application-progress" role="progressbar" aria-labelledby="application-status-title"
                     aria-valuenow={applicationRate} aria-valuetext={`定員${event.capacity}名中${event.applicationCount}名が申し込み`}>
                     <span style={{ width: `${applicationRate}%` }} />
                   </div>
                   <p className="application-deadline">
-                    申込締切 <strong>{deadline.label}</strong>{" "}
-                    <span className={isLowDeadline ? "is-low-availability" : ""}>{deadline.remaining}</span>
+                    <b>{eventAvailabilityLabels[availability]}</b>
+                    {" ／ "}申込締切 <strong>{deadline.label}</strong>{" "}
+                    {isOpen && deadline.remaining && (
+                      <span className={isLowDeadline ? "is-low-availability" : ""}>{deadline.remaining}</span>
+                    )}
                   </p>
                 </section>
               )}
@@ -144,7 +152,7 @@ export function EventDetail({
           )}
         </div>
       </article>
-      <EventAction event={event} onChanged={onChanged} notice={notice} />
+      <EventAction event={event} now={now} onChanged={onChanged} notice={notice} />
     </ParticipantShell>
   );
 }

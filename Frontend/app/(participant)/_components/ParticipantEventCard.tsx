@@ -1,7 +1,8 @@
 import { EventCard } from "./EventCard";
 import type { RegistrationEvent } from "../_lib/types";
 import { formatEventDate } from "../_lib/event-detail";
-export function ParticipantEventCard({ event }: { event: RegistrationEvent }) {
+import { getEventAvailability } from "../_lib/event-availability";
+export function ParticipantEventCard({ event, now }: { event: RegistrationEvent; now: number }) {
   return (
     <EventCard
       eventId={event.id}
@@ -12,6 +13,7 @@ export function ParticipantEventCard({ event }: { event: RegistrationEvent }) {
       venueName={event.venueName}
       category={event.category?.name ?? "カテゴリ未設定"}
       organizer={event.organizer.name}
+      availability={getEventAvailability(event, now)}
       seatsLeft={event.capacity === null ? undefined : Math.max(0, event.capacity - event.confirmedCount)}
     />
   );

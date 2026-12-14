@@ -3,6 +3,7 @@ import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import { getEventFormatLabel } from "../_lib/event-format";
+import { eventAvailabilityLabels, type EventAvailability } from "../_lib/event-availability";
 import { BookmarkButton } from "./BookmarkButton";
 import { EventImage } from "./EventImage";
 
@@ -14,6 +15,7 @@ export function EventCard({
   format,
   venueName,
   category,
+  availability,
   seatsLeft,
   organizer,
 }: {
@@ -24,6 +26,7 @@ export function EventCard({
   format: string | null;
   venueName: string | null;
   category: string;
+  availability: EventAvailability;
   seatsLeft?: number;
   organizer: string;
 }) {
@@ -35,7 +38,11 @@ export function EventCard({
           <span className="category-chip">{category}</span>
           {formatLabel && <span className="event-format-badge">{formatLabel}</span>}
         </div>
-        {seatsLeft !== undefined && <span className="seats-left">残り {seatsLeft} 席</span>}
+        {availability === "open" && seatsLeft !== undefined ? (
+          <span className="seats-left">{eventAvailabilityLabels.open}・残り {seatsLeft} 席</span>
+        ) : (
+          <span className="event-format-badge">{eventAvailabilityLabels[availability]}</span>
+        )}
       </div>
       <EventImage eventId={eventId} hasImage={hasImage} />
       <div className="event-card-body">
