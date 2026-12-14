@@ -23,3 +23,14 @@ test("event history identifies address-only and streaming-URL-only edits", () =>
     ...row, beforeData: { online_url: null }, afterData: { onlineUrl: null },
   }), "");
 });
+
+test("event history identifies image-only changes", () => {
+  const row = { id: "fixture", actorUserId: null, createdAt: "2026-11-16T00:00:00Z", changeType: "updated" };
+  for (const [imageChange, label] of [
+    ["added", "イベント画像を追加"],
+    ["replaced", "イベント画像を差し替え"],
+    ["removed", "イベント画像を削除"],
+  ]) {
+    assert.equal(historySummary("events", { ...row, afterData: { imageChange } }), label);
+  }
+});

@@ -176,8 +176,8 @@ export const organizerRoutes = new Elysia()
           ${body.capacity ?? null},${body.waitlistEnabled ?? false},${body.applicationStartAt ?? null},${body.applicationDeadline ?? null},${body.participationConditions ?? null}) RETURNING id`;
         for (const tagId of body.tagIds ?? [])
           await tx`INSERT INTO event_tags (event_id,tag_id) VALUES (${event.id},${tagId}) ON CONFLICT DO NOTHING`;
-        await saveEventImage(tx, event.id, image);
-        await tx`INSERT INTO event_change_logs (event_id,changed_by_user_id,change_type,after_data) VALUES (${event.id},${user.id},'created',${JSON.stringify(eventFieldsForLog)}::jsonb)`;
+        const imageChange = await saveEventImage(tx, event.id, image);
+        await tx`INSERT INTO event_change_logs (event_id,changed_by_user_id,change_type,after_data) VALUES (${event.id},${user.id},'created',${JSON.stringify({ ...eventFieldsForLog, imageChange })}::text::jsonb)`;
         return event.id as string;
       });
       set.status = 201;
@@ -273,9 +273,9 @@ export const organizerRoutes = new Elysia()
           for (const tagId of new Set(body.tagIds ?? []))
             await tx`INSERT INTO event_tags(event_id,tag_id) VALUES (${params.eventId},${tagId})`;
         }
-        await saveEventImage(tx, params.eventId, image);
+        const imageChange = await saveEventImage(tx, params.eventId, image);
         await tx`INSERT INTO event_change_logs (event_id,changed_by_user_id,change_type,before_data,after_data)
-      VALUES (${params.eventId},${user.id},'updated',${JSON.stringify(current)}::jsonb,${JSON.stringify(eventFieldsForLog)}::jsonb)`;
+      VALUES (${params.eventId},${user.id},'updated',${JSON.stringify(current)}::text::jsonb,${JSON.stringify({ ...eventFieldsForLog, imageChange })}::text::jsonb)`;
       });
       return { data: await getEventById(params.eventId, user, true) };
     },
