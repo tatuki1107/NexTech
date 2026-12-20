@@ -10,6 +10,7 @@ import { organizerPath } from "../../_lib/api";
 import { useResource } from "../../_lib/use-resource";
 import MemberMenu from "./MemberMenu";
 import ToggleSwitch from "./ToggleSwitch";
+import InviteMemberDialog from "./InviteMemberDialog";
 
 type Member = {
   id: string;
@@ -76,6 +77,7 @@ export default function SettingsScreen() {
   const displayName = organization.displayName ?? organization.name;
 
   const [notifications, setNotifications] = useState(ORGANIZER_NOTIFICATIONS);
+  const [isInviteOpen, setIsInviteOpen] = useState(false);
 
   const handleToggleNotification = (id: string) => {
     setNotifications((prev) =>
@@ -162,13 +164,14 @@ export default function SettingsScreen() {
               >
                 招待管理
               </Link>
-              <Link
-                href="/organizer/settings/invite"
+              <button
+                type="button"
+                onClick={() => setIsInviteOpen(true)}
                 className={PRIMARY_BUTTON}
               >
                 <span aria-hidden="true">＋</span>
                 メンバーを招待
-              </Link>
+              </button>
             </div>
           )}
         </div>
@@ -286,6 +289,12 @@ export default function SettingsScreen() {
           </ul>
         </section>
       </div>
+      {isInviteOpen && (
+        <InviteMemberDialog
+          onClose={() => setIsInviteOpen(false)}
+          onSent={() => members.reload()}
+        />
+      )}
     </div>
   );
 }
