@@ -39,6 +39,7 @@ export type Registration = {
   event: RegistrationEvent;
 };
 export type RegistrationEvent = Omit<ParticipantEvent, "category" | "startAt" | "endAt" | "format" | "capacity"> & {
+  effectiveStartAt?: string | null;
   category: NamedItem | null;
   startAt: string | null;
   endAt: string | null;

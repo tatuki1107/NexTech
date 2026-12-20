@@ -8,6 +8,8 @@ import { useSearchParams } from "next/navigation";
 import { getPublicEvents } from "../_lib/event-list";
 import { matchesEventFilters, quickDateLabel, type EventFilters } from "../_lib/event-search-filter";
 import { formatEventDate } from "../_lib/event-detail";
+import { getEventListing } from "../_lib/event-availability";
+import { useEventClock } from "../_lib/use-event-clock";
 import { tokyoDate } from "@/app/_lib/calendar-date";
 import {
   readEventSearchQuery,
@@ -31,6 +33,7 @@ type ApiEvent = {
   venueName: string | null;
   startAt: string;
   endAt: string;
+  applicationStartAt?: string | null;
   applicationDeadline: string | null;
   capacity: number;
   categoryName: string;
@@ -40,7 +43,7 @@ type ApiEvent = {
 
 type SortOption = "おすすめ" | "申し込み期間" | "残席順";
 
-function sortEvents(events: ApiEvent[], sort: SortOption) {
+function sortEvents<T extends ApiEvent>(events: T[], sort: SortOption) {
   if (sort === "おすすめ") return events;
 
   return [...events].sort((firstEvent, secondEvent) => {
@@ -57,6 +60,7 @@ function sortEvents(events: ApiEvent[], sort: SortOption) {
 }
 
 export function EventSearch() {
+  const now = useEventClock();
   const searchParams = useSearchParams();
   const [events, setEvents] = useState<ApiEvent[]>([]);
   const [appliedFilters, setAppliedFilters] = useState(() =>
@@ -103,6 +107,8 @@ export function EventSearch() {
     return () => controller.abort();
   }, []);
 
+  const isSearch = Boolean(keyword.trim() || date !== "すべて" || dateFrom || dateTo ||
+    appliedTags.length || appliedFormat !== "all" || tag !== "すべて" || location !== "すべて");
   const filteredEvents = useMemo(() => {
     const matchedEvents = events.filter((event) => {
       const eventLocation =
@@ -125,7 +131,7 @@ export function EventSearch() {
       );
     });
 
-    return sortEvents(matchedEvents, appliedSort);
+    return sortEvents(getEventListing(matchedEvents, now, isSearch), appliedSort);
   }, [
     appliedFormat,
     appliedSort,
@@ -134,8 +140,10 @@ export function EventSearch() {
     dateFrom,
     dateTo,
     events,
+    isSearch,
     keyword,
     location,
+    now,
     tag,
   ]);
 
@@ -172,10 +180,13 @@ export function EventSearch() {
   };
   const isDateRange = advancedDate === "期間指定";
   const invalidRange = isDateRange && Boolean(advancedFrom && advancedTo && advancedFrom > advancedTo);
-  const advancedResultCount = events.filter((event) =>
+  const advancedSearchDate = isDateRange ? "すべて" : advancedDate === "日付指定" ? advancedSpecificDate : advancedDate;
+  const advancedIncludesEnded = Boolean(advancedKeyword.trim() || (advancedSearchDate && advancedSearchDate !== "すべて") ||
+    (isDateRange && (advancedFrom || advancedTo)) || advancedTags.length || advancedFormat !== "all");
+  const advancedResultCount = getEventListing(events, now, advancedIncludesEnded).filter((event) =>
     matchesEventFilters(event, {
       keyword: advancedKeyword,
-      date: isDateRange ? "すべて" : advancedDate === "日付指定" ? advancedSpecificDate : advancedDate,
+      date: advancedSearchDate,
       dateFrom: isDateRange ? advancedFrom : "",
       dateTo: isDateRange ? advancedTo : "",
       tags: advancedTags,
@@ -207,7 +218,7 @@ export function EventSearch() {
     if (invalidRange) return;
     updateAppliedSearch({
       keyword: advancedKeyword,
-      date: isDateRange ? "すべて" : advancedDate === "日付指定" ? advancedSpecificDate : advancedDate,
+      date: advancedSearchDate || "すべて",
       dateFrom: isDateRange ? advancedFrom : "",
       dateTo: isDateRange ? advancedTo : "",
       tags: advancedTags,
@@ -461,7 +472,7 @@ export function EventSearch() {
       ) : null}
       <section className="section-block" aria-labelledby="event-list-title">
         <div className="section-heading">
-          <h2 id="event-list-title">おすすめイベント</h2>
+          <h2 id="event-list-title">{isSearch ? "検索結果" : "おすすめイベント"}</h2>
           <span className="result-count" role="status">{filteredEvents.length}件</span>
         </div>
         {activeConditions.length > 0 && (
@@ -506,13 +517,14 @@ export function EventSearch() {
                 format={event.format}
                 venueName={event.venueName}
                 category={event.categoryName}
+                availability={event.availability}
                 seatsLeft={event.seatsLeft}
                 organizer={event.organizerName}
                 key={event.id}
               />
             ))}
           </div>
-        ) : events.length > 0 || activeConditions.length > 0 ? (
+        ) : isSearch ? (
           <ParticipantStatus kind="search" detail="条件を変更してもう一度検索してください。"
             action="検索条件を変更" onAction={() => keywordInput.current?.focus()} />
         ) : (

@@ -5,9 +5,11 @@ import { RequireLogin } from "../_components/RequireLogin";
 import { ParticipantEventCard } from "../_components/ParticipantEventCard";
 import { ApiState } from "../_components/ApiState";
 import { useApiData } from "../_lib/use-api-data";
+import { useEventClock } from "../_lib/use-event-clock";
 import { useParticipant } from "../_components/ParticipantProvider";
 import type { ParticipantEvent } from "../_lib/types";
 function SavedEvents() {
+  const now = useEventClock();
   const [view, setView] = useState("upcoming");
   const { savedIds } = useParticipant();
   const { data, error, loading, reload } = useApiData<ParticipantEvent[]>(
@@ -38,7 +40,7 @@ function SavedEvents() {
         (events.length ? (
           <div className="event-list">
             {events.map((event) => (
-              <ParticipantEventCard event={event} key={event.id} />
+              <ParticipantEventCard event={event} now={now} key={event.id} />
             ))}
           </div>
         ) : (

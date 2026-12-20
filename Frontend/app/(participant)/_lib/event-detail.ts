@@ -64,16 +64,14 @@ export function formatEventDate(startAt: string | null, endAt: string | null, st
   return `${date} ${time(start)} - ${time(end)}`;
 }
 
-export function formatDeadline(deadline: string | null) {
+export function formatDeadline(deadline: string | null, now: number) {
   if (!deadline)
     return { label: "設定なし", remaining: "", remainingDays: null };
   const date = new Date(deadline);
   if (Number.isNaN(date.getTime()))
     return { label: "設定なし", remaining: "", remainingDays: null };
-  const remainingDays = Math.max(
-    0,
-    Math.ceil((date.getTime() - Date.now()) / (1000 * 60 * 60 * 24)),
-  );
+  const remainingDays = date.getTime() < now ? null
+    : Math.max(1, Math.ceil((date.getTime() - now) / (1000 * 60 * 60 * 24)));
   const dateLabel = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
     month: "numeric",
@@ -88,7 +86,7 @@ export function formatDeadline(deadline: string | null) {
   });
   return {
     label: `${dateLabel} ${timeLabel}`,
-    remaining: `（残り${remainingDays}日）`,
+    remaining: remainingDays === null ? "" : `（残り${remainingDays}日）`,
     remainingDays,
   };
 }
