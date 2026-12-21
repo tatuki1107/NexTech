@@ -24,7 +24,7 @@ export function readEventSearchQuery(params: Pick<URLSearchParams, "get">): Even
   };
 }
 
-export function updateEventSearchQuery(params: URLSearchParams, changes: Partial<EventFilters>) {
+export function updateEventSearchQuery(params: URLSearchParams, changes: Partial<EventFilters>, options: { persistAll?: boolean } = {}) {
   const next = new URLSearchParams(params);
   const queryValues = {
     keyword: changes.keyword?.trim(),
@@ -35,9 +35,9 @@ export function updateEventSearchQuery(params: URLSearchParams, changes: Partial
     to: changes.dateTo,
   };
 
-  // Only synchronize URL-backed filters; ordinary in-page searches need not enter the address bar.
+  // Linked search persists every filter; ordinary in-page searches only update existing URL filters.
   for (const [key, value] of Object.entries(queryValues)) {
-    if (value === undefined || (!params.has(key) && key !== "from" && key !== "to")) continue;
+    if (value === undefined || (!options.persistAll && !params.has(key) && key !== "from" && key !== "to")) continue;
     if (value) next.set(key, value);
     else next.delete(key);
   }

@@ -12,6 +12,7 @@ export type EventDetailData = {
   applicationDeadline: string | null;
   capacity: number | null;
   categoryName: string;
+  tags?: Array<{ id: string; name: string }>;
   organizerName: string;
   applicationCount: number;
   seatsLeft: number;
@@ -90,4 +91,10 @@ export function formatDeadline(deadline: string | null, now: number) {
     remaining: remainingDays === null ? "" : `（残り${remainingDays}日）`,
     remainingDays,
   };
+}
+
+export function formatEventVenue(venueName: string | null, format: string | null) {
+  if (format === "online") return "オンライン";
+  const venue = venueName?.trim() || "会場未定";
+  return format === "hybrid" ? `${venue} / オンライン` : venue;
 }

@@ -17,7 +17,7 @@ export function EventImage({ eventId, detail = false, hasImage = false }: { even
           src={cover}
           alt=""
           fill
-          sizes={detail ? "(max-width: 430px) 100vw, 430px" : "(max-width: 430px) calc(100vw - 58px), 372px"}
+          sizes={detail ? "(max-width: 430px) calc(100vw - 32px), 398px" : "(max-width: 430px) calc(100vw - 58px), 372px"}
           loading={detail ? "eager" : "lazy"}
           unoptimized={hasImage}
         />

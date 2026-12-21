@@ -94,3 +94,16 @@
   .accountBody { padding: 22px 14px; }
   .accountCard { padding: 24px; }
 }
+
+.confirmationTitle { font-size: 24px; }
+.signupProgress { position: relative; display: flex; justify-content: space-between; list-style: none; padding: 0 28px; }
+.signupProgress::before { content: ""; position: absolute; inset: 18px 48px auto; height: 4px; background: linear-gradient(to right,var(--color-fg-brand-primary) 50%,var(--color-ol-neutral-primary) 50%); }
+.signupProgress[data-confirming]::before { background: var(--color-fg-brand-primary); }
+.signupProgress li { position: relative; display: grid; justify-items: center; gap: 6px; font-size: 14px; color: #5f6570; }
+.signupProgress li span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--color-bg-neutral-primary); font-size: 20px; font-weight: 700; }
+.signupProgress [aria-current="step"], .signupProgress [data-complete] { color: var(--color-fg-brand-primary); }
+.signupProgress [aria-current="step"] span, .signupProgress [data-complete] span { color: white; background: var(--color-fg-brand-primary); }
+.signupSummary { border: 1px solid var(--color-ol-neutral-primary); border-radius: 12px; padding: 20px; overflow-wrap: anywhere; }
+.signupSummary > div + div { border-top: 1px solid var(--color-ol-neutral-primary); margin-top: 20px; padding-top: 16px; }
+.signupSummary dt { color: #5f6570; font-size: 14px; }
+.signupSummary dd { margin: 8px 0 0; font-size: 16px; }
