@@ -20,6 +20,7 @@ type ParticipantShellProps = {
   showBack?: boolean;
   backHref?: string;
   feedbackLayout?: boolean;
+  headerAction?: ReactNode;
 };
 
 const navigationItems: Array<{
@@ -50,6 +51,7 @@ export function ParticipantShell({
   showBack = false,
   backHref,
   feedbackLayout = false,
+  headerAction,
 }: ParticipantShellProps) {
   const router = useRouter();
   const { unreadCount } = useParticipant();
@@ -78,7 +80,7 @@ export function ParticipantShell({
           </Link>
         )}
         {title ? <h1 className="header-title">{title}</h1> : null}
-        {!showBack ? (
+        {headerAction ? <div className="header-action">{headerAction}</div> : !showBack ? (
           <Link
             className="notification-link"
             href="/notifications"

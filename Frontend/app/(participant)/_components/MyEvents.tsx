@@ -6,11 +6,12 @@ import { useParticipant } from "./ParticipantProvider";
 import { ParticipantEventCard } from "./ParticipantEventCard";
 import { RequireLogin } from "./RequireLogin";
 import { ApiState } from "./ApiState";
+import type { RegistrationView } from "../_lib/registration-history";
 import { mergeRegistrationHistory } from "../_lib/registration-history";
 import { useEventClock } from "../_lib/use-event-clock";
-function MyEventList() {
+function MyEventList({ initialView }: { initialView: RegistrationView }) {
   const now = useEventClock();
-  const [view, setView] = useState("upcoming");
+  const [view, setView] = useState<string>(initialView);
   const { user } = useParticipant();
   const { data, error, loading, reload } = useApiData<Registration[]>(
     `/me/registrations?view=${view}`,
@@ -99,10 +100,10 @@ function MyEventList() {
     </>
   );
 }
-export function MyEvents() {
+export function MyEvents({ initialView = "upcoming" }: { initialView?: RegistrationView }) {
   return (
     <RequireLogin>
-      <MyEventList />
+      <MyEventList initialView={initialView} />
     </RequireLogin>
   );
 }

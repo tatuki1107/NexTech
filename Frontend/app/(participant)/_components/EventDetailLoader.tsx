@@ -1,14 +1,17 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useScheduledRefresh } from "../_lib/use-scheduled-refresh";
 import { useApiData } from "../_lib/use-api-data";
 import type { ParticipantEvent, Registration } from "../_lib/types";
+import type { ReactNode } from "react";
+import type { RegistrationResult } from "../_lib/registration-result";
+import { RegistrationResultDialog } from "./RegistrationResultDialog";
 import { EventDetail } from "./EventDetail";
 import { ApiState } from "./ApiState";
 import { ParticipantShell } from "./ParticipantShell";
 import { useParticipant } from "./ParticipantProvider";
-function RegistrationDetail({ id }: { id: string }) {
+function RegistrationDetail({ id, onChanged }: { id: string; onChanged: (result: RegistrationResult) => void }) {
   const { data, loading, error, reload } = useApiData<Registration[]>(
     "/me/registrations",
     true,
@@ -29,7 +32,7 @@ function RegistrationDetail({ id }: { id: string }) {
     );
   return (
     <EventDetail
-      onChanged={reload}
+      onChanged={onChanged}
       event={{
         ...registration.event,
         effectiveStartAt: registration.effectiveStartAt,
@@ -53,7 +56,8 @@ function RegistrationDetail({ id }: { id: string }) {
 
 export function EventDetailLoader({ id }: { id: string }) {
   const session = useParticipant();
-  const [notice, setNotice] = useState<{ eventId: string; userId: string | undefined; text: string }>();
+  const [result, setResult] = useState<{ eventId: string; userId: string | undefined; value: RegistrationResult }>();
+  const restoreFocus = useRef(false);
   const { data, loading, error, errorStatus, reload } = useApiData<{
     data: ParticipantEvent;
   }>(
@@ -63,32 +67,54 @@ export function EventDetailLoader({ id }: { id: string }) {
     !session.loading,
   );
   useScheduledRefresh([data?.data.onlineUrlAvailableAt, data?.data.endAt], reload);
-  if (errorStatus === 404 && session.user)
-    return <RegistrationDetail id={id} />;
-  if (!data)
-    return (
+  const onChanged = (value: RegistrationResult) => {
+    setResult({ eventId: id, userId: session.user?.id, value });
+    reload();
+  };
+  let content: ReactNode;
+  if (errorStatus === 404 && session.user) {
+    content = <RegistrationDetail id={id} onChanged={onChanged} />;
+  } else if (!data) {
+    content = (
       <ParticipantShell showBack>
         <ApiState loading={loading} error={error} retry={reload} />
         <Link href="/">イベント一覧へ戻る</Link>
       </ParticipantShell>
     );
-  const event = data.data;
-  return (
-    <EventDetail
-      event={{
-        ...event,
-        description: event.description ?? "",
-        categoryName: event.category.name,
-        organizerName: event.organizer.name,
-        applicationDeadline: event.applicationDeadline ?? null,
-        applicationCount: event.confirmedCount,
-        seatsLeft: Math.max(0, event.capacity - event.confirmedCount),
-      }}
-      notice={notice && notice.eventId === id && notice.userId === session.user?.id ? notice.text : undefined}
-      onChanged={(message) => {
-        setNotice({ eventId: id, userId: session.user?.id, text: message });
-        reload();
-      }}
-    />
-  );
+  } else {
+    const event = data.data;
+    content = <EventDetail event={{
+      ...event,
+      description: event.description ?? "",
+      categoryName: event.category.name,
+      organizerName: event.organizer.name,
+      applicationDeadline: event.applicationDeadline ?? null,
+      applicationCount: event.confirmedCount,
+      seatsLeft: Math.max(0, event.capacity - event.confirmedCount),
+    }} onChanged={onChanged} />;
+  }
+  const activeResult = result?.eventId === id && result.userId === session.user?.id ? result : undefined;
+  useEffect(() => {
+    if (activeResult || !restoreFocus.current) return;
+    // The detail request can still be pending when the result dialog is dismissed.
+    const observer = new MutationObserver(() => restore());
+    const restore = () => {
+      const heading = document.getElementById("event-detail-title");
+      if (!heading) return;
+      restoreFocus.current = false;
+      observer.disconnect();
+      heading.focus();
+      heading.scrollIntoView({ block: "start" });
+    };
+    observer.observe(document.body, { childList: true, subtree: true });
+    restore();
+    return () => { observer.disconnect(); restoreFocus.current = false; };
+  }, [activeResult, id]);
+  return <>
+    {content}
+    {activeResult && <RegistrationResultDialog key={activeResult.value.status} result={activeResult.value} onClose={() => {
+      restoreFocus.current = true;
+      setResult(undefined);
+    }} />}
+  </>;
 }

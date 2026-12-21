@@ -7,6 +7,7 @@ import { EventImage } from "@/app/(participant)/_components/EventImage";
 import { ParticipantShell } from "@/app/(participant)/_components/ParticipantShell";
 import { EventOnlineAccess } from "./EventOnlineAccess";
 import { EventMetadata } from "./EventMetadata";
+import type { RegistrationResult } from "../_lib/registration-result";
 import type { FocusEvent } from "react";
 import { eventAvailabilityLabels, getEventAvailability } from "../_lib/event-availability";
 import { useEventClock } from "../_lib/use-event-clock";
@@ -37,11 +38,9 @@ function keepEventControlVisible({ target }: FocusEvent<HTMLElement>) {
 export function EventDetail({
   event,
   onChanged,
-  notice,
 }: {
   event: EventDetailData;
-  onChanged: (message: string) => void;
-  notice?: string;
+  onChanged: (result: RegistrationResult) => void;
 }) {
   const now = useEventClock();
   const availability = getEventAvailability(event, now);
@@ -56,7 +55,8 @@ export function EventDetail({
     deadline.remainingDays !== null && deadline.remainingDays <= 3;
 
   return (
-    <ParticipantShell showBack feedbackLayout>
+    <ParticipantShell showBack feedbackLayout
+      headerAction={!event.isArchived ? <BookmarkButton eventId={event.id} title={event.title} /> : undefined}>
       <article className="event-detail reportable-event">
         <div className="detail-image-wrap">
           <EventImage eventId={event.id} hasImage={event.hasImage && !event.isArchived} detail />
@@ -68,7 +68,7 @@ export function EventDetail({
               <span className="event-tag" key={tag.id}>{tag.name}</span>
             ))}
           </div>
-          <h1>{event.title}</h1>
+          <h1 id="event-detail-title" tabIndex={-1}>{event.title}</h1>
           <EventMetadata date={formatEventDate(event.startAt, event.endAt)}
             venue={formatEventVenue(event.venueName, event.format)} organizer={event.organizerName} />
           {event.capacity !== null && (
@@ -109,14 +109,9 @@ export function EventDetail({
                 </Link>
             </section>
           )}
-          {!event.isArchived && (
-            <section className="event-tools" aria-label="イベントの保存" onFocus={keepEventControlVisible}>
-              <BookmarkButton eventId={event.id} title={event.title} />
-            </section>
-          )}
         </div>
       </article>
-      <EventAction event={event} now={now} onChanged={onChanged} notice={notice} />
+      <EventAction event={event} now={now} onChanged={onChanged} />
     </ParticipantShell>
   );
 }

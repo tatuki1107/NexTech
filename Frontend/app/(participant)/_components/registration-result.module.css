@@ -1,0 +1,26 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: min(361px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-ol-neutral-primary);
+  border-radius: 12px;
+  background: white;
+  color: var(--color-fg-neutral-primary);
+  font-family: Inter, "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  text-align: left;
+}
+.dialog::backdrop { background: rgb(20 26 41 / 44%); }
+.dialog h2 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; text-wrap: balance; }
+.eventTitle { margin: 16px 0 8px; font-size: 15px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.description { margin: 0; color: #5f6570; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.actions { display: grid; gap: 12px; margin-top: 24px; }
+.primary, .secondary { display: grid; place-items: center; min-height: 46px; padding: 10px 12px; border: 1px solid var(--color-fg-brand-primary); border-radius: 8px; font-size: 14px; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
+.dialog .primary { background: var(--color-fg-brand-primary); color: var(--color-fg-inverse-primary); }
+.secondary { background: white; color: var(--color-fg-brand-primary); }
+.dialog :is(a, button, h2):focus-visible { outline: 2px solid var(--color-fg-brand-primary); outline-offset: 3px; }

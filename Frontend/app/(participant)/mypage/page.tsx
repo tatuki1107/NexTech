@@ -2,10 +2,12 @@ import Link from "next/link";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import FavoriteBorderOutlinedIcon from "@mui/icons-material/FavoriteBorderOutlined";
+import { parseRegistrationView } from "../_lib/registration-history";
 import { MyEvents } from "@/app/(participant)/_components/MyEvents";
 import { ParticipantShell } from "@/app/(participant)/_components/ParticipantShell";
 
-export default function MyPage() {
+export default async function MyPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const initialView = parseRegistrationView((await searchParams).view);
   return (
     <ParticipantShell active="mypage">
       <section className="my-page">
@@ -15,7 +17,7 @@ export default function MyPage() {
             <SettingsOutlinedIcon />
           </Link>
         </div>
-        <MyEvents />
+        <MyEvents key={initialView} initialView={initialView} />
         <section className="account-shortcuts" aria-labelledby="account-shortcuts-title">
           <h2 id="account-shortcuts-title">アカウントメニュー</h2>
           <div className="account-shortcut-list">
