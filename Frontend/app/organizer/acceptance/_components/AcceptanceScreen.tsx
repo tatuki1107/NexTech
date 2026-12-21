@@ -23,6 +23,7 @@ import {
   countRegistrations,
   isOccupyingStatus,
 } from "../_lib/registration-count";
+import BackLink from "../../_components/BackLink";
 
 // 受付の現場向けの表示名。参加確定は「まだ受付していない」ことが伝わるよう「未受付」とする
 const ACCEPTANCE_STATUS_LABELS: Record<Registration["status"], string> = {
@@ -119,24 +120,7 @@ export default function AcceptanceScreen({ eventId }: { eventId: string }) {
   return (
     <div className="space-y-8">
       <div className="space-y-4">
-        <Link
-          href="/organizer/acceptance"
-          className="flex w-fit items-center gap-2 text-sm text-fg-neutral-secondary"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4"
-          >
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-          当日受付に戻る
-        </Link>
+        <BackLink href="/organizer/acceptance" label="当日受付に戻る" />
         <PageTitle title={event.data.title}>
           <Link
             href={`/organizer/event-management/${eventId}`}

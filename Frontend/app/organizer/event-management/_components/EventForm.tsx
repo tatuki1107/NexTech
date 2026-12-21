@@ -21,6 +21,7 @@ import EventImagePicker, { type SelectedEventImage } from "./EventImagePicker";
 import EventManagementActions from "./EventManagementActions";
 import TagPickerDialog from "./TagPickerDialog";
 import styles from "./event-form.module.css";
+import BackLink from "../../_components/BackLink";
 
 const FORMAT_OPTIONS = [
   { value: "offline", label: "会場開催" },
@@ -59,6 +60,11 @@ export default function EventForm({
     initialEvent?.tags ?? [],
   );
   const canPublish = !initialEvent || initialEvent.status === "draft";
+  // 一つ上の階層に戻す。新規作成は一覧、編集はそのイベントの詳細
+  const backHref = initialEvent
+    ? `/organizer/event-management/${initialEvent.id}`
+    : "/organizer/event-management";
+  const backLabel = initialEvent ? "イベント詳細に戻る" : "イベント一覧に戻る";
   const categories = useResource<Taxonomy[]>("/categories");
   const set = <K extends keyof EventFormValues>(
     key: K,
@@ -192,24 +198,15 @@ export default function EventForm({
     <>
       <form onSubmit={submit} className={styles.form}>
         <div className={styles.header}>
-          <button
-            type="button"
-            className={styles.back}
+          <BackLink
+            label={backLabel}
             onClick={() =>
               image !== undefined ||
               JSON.stringify(values) !== JSON.stringify(initialValues)
                 ? setLeave(true)
-                : router.push("/organizer/event-management")
+                : router.push(backHref)
             }
-          >
-            <Image
-              src="/icons/eventFormBack.svg"
-              alt=""
-              width={20}
-              height={20}
-            />
-            イベント一覧に戻る
-          </button>
+          />
           <h1>{mode === "new" ? "新規作成" : "編集"}</h1>
         </div>
 
@@ -502,10 +499,10 @@ export default function EventForm({
         <ConfirmDialog
           isOpen={leave}
           title="入力内容が保存されていません"
-          description="入力内容を破棄して一覧に戻りますか？"
+          description="入力内容を破棄して戻りますか？"
           confirmLabel="破棄して戻る"
           cancelLabel="編集を続ける"
-          onConfirm={() => router.push("/organizer/event-management")}
+          onConfirm={() => router.push(backHref)}
           onCancel={() => setLeave(false)}
         />
       </form>

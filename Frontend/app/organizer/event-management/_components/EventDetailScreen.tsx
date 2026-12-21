@@ -15,6 +15,7 @@ import DetailCard from "./detail/DetailCard";
 import DetailRow from "./detail/DetailRow";
 import EventManagementActions from "./EventManagementActions";
 import StatusBadge from "./StatusBadge";
+import BackLink from "../../_components/BackLink";
 
 const FORMAT_LABELS = {
   online: "オンライン",
@@ -44,24 +45,10 @@ export default function EventDetailScreen({ eventId }: { eventId: string }) {
   return (
     <div className="space-y-8">
       <div className="space-y-4">
-        <Link
+        <BackLink
           href="/organizer/event-management"
-          className="flex w-fit items-center gap-2 text-sm text-fg-neutral-secondary"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4"
-          >
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-          イベント一覧に戻る
-        </Link>
+          label="イベント一覧に戻る"
+        />
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="flex flex-wrap items-center gap-4">
             <h1 className="text-3xl font-bold text-fg-neutral-primary">

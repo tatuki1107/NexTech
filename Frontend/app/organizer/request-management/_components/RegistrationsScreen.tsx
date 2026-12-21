@@ -21,6 +21,7 @@ import {
 } from "../../_lib/api";
 import { useResource } from "../../_lib/use-resource";
 import SummaryCard from "./SummaryCard";
+import BackLink from "../../_components/BackLink";
 
 const SORT_OPTIONS = [
   { value: "applied", label: "申込日時順" },
@@ -133,24 +134,7 @@ export default function RegistrationsScreen({ eventId }: { eventId: string }) {
   return (
     <div className="space-y-8">
       <div className="space-y-4">
-        <Link
-          href="/organizer/request-management"
-          className="flex w-fit items-center gap-2 text-sm text-fg-neutral-secondary"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4"
-          >
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-          申込管理に戻る
-        </Link>
+        <BackLink href="/organizer/request-management" label="申込管理に戻る" />
         <PageTitle title={event.data.title}>
           <Link
             href={`/organizer/event-management/${eventId}`}
