@@ -17,6 +17,7 @@ export type ParticipantEvent = {
   venueName: string | null;
   address?: string | null;
   onlineUrl?: string | null;
+  onlineUrlAvailableAt?: string | null;
   startAt: string;
   endAt: string;
   applicationStartAt?: string | null;
@@ -48,6 +49,9 @@ export type RegistrationEvent = Omit<ParticipantEvent, "category" | "startAt" | 
   capacity: number | null;
 };
 export type Notification = {
+  isParticipationUrlNotice?: boolean;
+  onlineUrl?: string | null;
+  onlineUrlAvailableUntil?: string | null;
   id: string;
   eventId: string | null;
   title: string;

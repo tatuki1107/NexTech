@@ -1,6 +1,7 @@
 import { Elysia, t } from "elysia";
 import { sqlClient } from "../db";
 import { getCurrentUser } from "../lib/auth";
+import { PARTICIPATION_URL_ELIGIBILITY_SQL } from "../services/participation-url";
 import { notFound } from "../lib/errors";
 import { pagination, UUID_PATTERN } from "../lib/validation";
 
@@ -38,17 +39,27 @@ export const notificationRoutes = new Elysia({ prefix: "/me" })
   )
   .get(
     "/notifications",
-    async ({ headers, query }) => {
+    async ({ headers, query, set }) => {
+      set.headers["cache-control"] = "private, no-store";
       const user = (await getCurrentUser(headers.authorization))!;
       const { page, perPage, offset } = pagination(query.page, query.perPage);
       const unreadOnly = query.unreadOnly ?? false;
       const [counts] = await sqlClient`SELECT count(*)::int AS total,
       count(*) FILTER (WHERE read_at IS NULL)::int AS unread FROM user_notifications
       WHERE user_id=${user.id}`;
-      const rows =
-        await sqlClient`SELECT id,event_id AS "eventId",kind,title,message,read_at AS "readAt",created_at AS "createdAt"
-      FROM user_notifications WHERE user_id=${user.id} AND (NOT ${unreadOnly} OR read_at IS NULL)
-      ORDER BY created_at DESC,id DESC LIMIT ${perPage} OFFSET ${offset}`;
+      const rows = await sqlClient.unsafe(
+        `SELECT n.id,n.event_id AS "eventId",n.kind,n.title,n.message,n.read_at AS "readAt",n.created_at AS "createdAt",
+          (n.dedupe_key LIKE 'participation-url:%') AS "isParticipationUrlNotice",
+          CASE WHEN n.dedupe_key LIKE 'participation-url:%' AND ${PARTICIPATION_URL_ELIGIBILITY_SQL}
+            THEN e.online_url ELSE NULL END AS "onlineUrl",
+          CASE WHEN n.dedupe_key LIKE 'participation-url:%' THEN e.end_at ELSE NULL END AS "onlineUrlAvailableUntil"
+        FROM user_notifications n
+        LEFT JOIN events e ON e.id=n.event_id LEFT JOIN organizers o ON o.id=e.organizer_id
+        LEFT JOIN registrations r ON r.event_id=e.id AND r.user_id=n.user_id
+        WHERE n.user_id=$2::uuid AND (NOT $3::boolean OR n.read_at IS NULL)
+        ORDER BY n.created_at DESC,n.id DESC LIMIT $4 OFFSET $5`,
+        [new Date().toISOString(), user.id, unreadOnly, perPage, offset],
+      );
       return {
         data: rows,
         unreadCount: Number(counts.unread),

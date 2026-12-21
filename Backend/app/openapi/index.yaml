@@ -2852,7 +2852,12 @@ components:
             onlineUrl:
               type: string
               nullable: true
-              description: 参加確定者、主催者、管理者に限定して返却する
+              description: 参加者向け詳細では公開中イベントの参加確定・受付済み本人に、開始24時間前以上かつ終了日時未満の間だけ返却する。確認待ち・待機・取消・非公開・終了時はnull。権限確認済みの主催者・管理者管理APIではプレビュー用に返却する。
+            onlineUrlAvailableAt:
+              type: string
+              format: date-time
+              nullable: true
+              description: オンライン・ハイブリッドの開始24時間前。表示予定の案内に利用する。
             status:
               $ref: "#/components/schemas/EventStatus"
             waitlistEnabled:
@@ -3410,7 +3415,19 @@ components:
         - message
         - readAt
         - createdAt
+      description: 参加URL通知はreminder種別。URLは本文に保存せず、取得時点の申込・イベント状態と公開期間を再判定する。
       properties:
+        isParticipationUrlNotice:
+          type: boolean
+        onlineUrl:
+          type: string
+          nullable: true
+          description: 参加URL通知で現在閲覧可能な場合のみ返す。取消・中止・延期・終了時はnull。
+        onlineUrlAvailableUntil:
+          type: string
+          format: date-time
+          nullable: true
+          description: 参加URLの公開終了日時。イベント終了時刻。
         id:
           type: string
           format: uuid

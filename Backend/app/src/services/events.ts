@@ -1,5 +1,6 @@
 import { sqlClient } from "../db";
 import type { CurrentUser } from "../lib/auth";
+import { mayAccessParticipationUrl, participationUrlAvailableAt } from "./participation-url";
 import { notFound } from "../lib/errors";
 
 const eventSelect = `
@@ -47,14 +48,9 @@ export const getEventById = async (
   ) {
     throw notFound("イベントが見つかりません");
   }
-  const maySeeOnlineUrl = Boolean(
-    user &&
-      (user.roles.includes("admin") ||
-        event.registrationStatus === "confirmed" ||
-        event.registrationStatus === "checked_in" ||
-        isOrganizer),
-  );
-  if (!maySeeOnlineUrl) event.onlineUrl = null;
+  const managementPreview = includePrivate && Boolean(user && (user.roles.includes("admin") || isOrganizer));
+  event.onlineUrlAvailableAt = participationUrlAvailableAt(event);
+  if (!managementPreview && !mayAccessParticipationUrl(event)) event.onlineUrl = null;
   return event;
 };
 

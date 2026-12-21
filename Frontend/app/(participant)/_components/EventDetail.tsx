@@ -5,6 +5,7 @@ import { BookmarkButton } from "@/app/(participant)/_components/BookmarkButton";
 import { EventAction } from "@/app/(participant)/_components/EventAction";
 import { EventImage } from "@/app/(participant)/_components/EventImage";
 import { ParticipantShell } from "@/app/(participant)/_components/ParticipantShell";
+import { EventOnlineAccess } from "./EventOnlineAccess";
 import { EventMetadata } from "./EventMetadata";
 import type { FocusEvent } from "react";
 import { eventAvailabilityLabels, getEventAvailability } from "../_lib/event-availability";
@@ -100,20 +101,7 @@ export function EventDetail({
               <p>{event.participationConditions}</p>
             </section>
           )}
-          {event.onlineUrl && /^https?:\/\//i.test(event.onlineUrl) && (
-            <section className="description-block">
-              <h2>オンライン参加</h2>
-              <a
-                className="event-online-link"
-                href={event.onlineUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onFocus={keepEventControlVisible}
-              >
-                参加URLを開く
-              </a>
-            </section>
-          )}
+          <EventOnlineAccess event={event} now={now} onFocus={keepEventControlVisible} />
           {!event.isArchived && (
             <section className={flow.reportEntry}>
                 <Link href={`/events/${encodeURIComponent(event.id)}/report`} onFocus={keepEventControlVisible}>

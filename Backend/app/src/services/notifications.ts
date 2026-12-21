@@ -1,3 +1,4 @@
+import { PARTICIPATION_URL_ELIGIBILITY_SQL } from "./participation-url";
 import { sqlClient } from "../db";
 
 type NotificationExecutor = Pick<typeof sqlClient, "unsafe">;
@@ -26,6 +27,7 @@ export const notifyRegistration = async (
       crypto.randomUUID(),
     ],
   );
+  await generateParticipationUrlNotifications({ executor: tx, eventId: notice.eventId, userId: notice.userId });
 };
 
 export const notifyPublishedEvent = async (
@@ -68,3 +70,31 @@ export const generateEventReminders = async (
   );
   return rows.length;
 };
+
+// Keep URLs out of persistent message text. The read API resolves the current URL only
+// while the recipient is still entitled to it, including after cancellation/rescheduling.
+export async function generateParticipationUrlNotifications(options: {
+  now?: Date; executor?: NotificationExecutor; eventId?: string; userId?: string;
+} = {}): Promise<number> {
+  const { now = new Date(), executor = sqlClient, eventId, userId } = options;
+  const rows = await executor.unsafe(
+    `INSERT INTO user_notifications(user_id,event_id,kind,title,message,dedupe_key)
+    SELECT r.user_id,e.id,'reminder','オンライン参加URLのご案内',
+      e.title||'：通知の参加ボタンからオンライン会場を開けます。',
+      'participation-url:'||r.id::text||':'||extract(epoch FROM COALESCE(r.confirmed_at,r.applied_at))::text||':'||extract(epoch FROM e.start_at)::text||':'||md5(e.online_url)
+    FROM registrations r JOIN events e ON e.id=r.event_id
+    JOIN organizers o ON o.id=e.organizer_id JOIN users u ON u.id=r.user_id
+    LEFT JOIN user_notification_settings s ON s.user_id=r.user_id
+    WHERE ${PARTICIPATION_URL_ELIGIBILITY_SQL} AND u.status='active' AND u.deleted_at IS NULL
+      AND COALESCE(s.event_reminders,true) AND ($2::uuid IS NULL OR e.id=$2::uuid) AND ($3::uuid IS NULL OR r.user_id=$3::uuid)
+    ON CONFLICT(user_id,dedupe_key) DO NOTHING RETURNING id`,
+    [now.toISOString(), eventId ?? null, userId ?? null],
+  );
+  return rows.length;
+}
+
+export async function generateEventNotifications() {
+  const participationUrls = await generateParticipationUrlNotifications();
+  const reminders = await generateEventReminders();
+  return { generated: participationUrls + reminders, participationUrls, reminders };
+}
