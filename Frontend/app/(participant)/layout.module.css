@@ -1200,6 +1200,13 @@
   align-items: center;
   padding: 12px 0 18px;
 }
+.participant :global(.profile-summary > div:not(.avatar)) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.participant :global(.profile-summary .avatar) {
+  flex-shrink: 0;
+}
 .participant :global(.profile-summary b) {
   font-size: 16px;
 }
@@ -2123,16 +2130,21 @@
 }
 .participant :global(.participant-form) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 16px;
   margin-bottom: 28px;
 }
 .participant :global(.participant-form label) {
   display: grid;
+  min-width: 0;
   gap: 6px;
 }
 .participant :global(.participant-form input:not([type="checkbox"])),
 .participant :global(.participant-form textarea) {
   width: 100%;
+  min-width: 0;
   border: 1px solid #d1d5db;
   border-radius: 8px;
   padding: 12px;

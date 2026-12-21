@@ -17,7 +17,12 @@ function RegistrationDetail({ id }: { id: string }) {
     return (
       <ParticipantShell showBack>
         <ApiState loading={loading} error={error} retry={reload} />
-        {data && <p className="empty-state">イベントが見つかりません。</p>}
+        {data && (
+          <section className="empty-state">
+            <h1>イベントが見つかりません</h1>
+            <p>公開が終了したか、削除された可能性があります。</p>
+          </section>
+        )}
         <Link href="/mypage">マイページへ戻る</Link>
       </ParticipantShell>
     );

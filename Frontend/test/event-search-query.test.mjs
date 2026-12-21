@@ -59,3 +59,18 @@ test("a date range survives reload and clears independently of other filters", (
   expect(cleared.get("keyword")).toBe("workshop");
   expect(readEventSearchQuery(new URLSearchParams("from=2026-02-30")).dateFrom).toBe("");
 });
+
+test("linked search persists all filters and preserves unrelated query parameters", () => {
+  const params = updateEventSearchQuery(new URLSearchParams("filters=open&source=interests"), filters, { persistAll: true });
+  expect(readEventSearchQuery(params)).toEqual({ ...DEFAULT_EVENT_FILTERS, ...filters });
+  expect(params.get("source")).toBe("interests");
+  expect(params.get("filters")).toBe("open");
+});
+
+test("linked search switches from exact date to date range and can clear every filter", () => {
+  const exact = updateEventSearchQuery(new URLSearchParams(), filters, { persistAll: true });
+  const range = updateEventSearchQuery(exact, { date: "すべて", dateFrom: "2027-01-01", dateTo: "2027-01-31" }, { persistAll: true });
+  expect(range.has("date")).toBe(false);
+  expect(readEventSearchQuery(range)).toEqual({ ...DEFAULT_EVENT_FILTERS, ...filters, date: "すべて", dateFrom: "2027-01-01", dateTo: "2027-01-31" });
+  expect(updateEventSearchQuery(range, DEFAULT_EVENT_FILTERS, { persistAll: true }).toString()).toBe("");
+});
