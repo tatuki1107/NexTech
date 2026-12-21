@@ -10,6 +10,7 @@ export function getEventActionPolicy(
   event: EventDetailData,
   now: number,
 ): EventActionPolicy {
+  if (event.status === "completed") return { kind: "history" };
   const registered = Boolean(
     event.registrationStatus && event.registrationStatus !== "cancelled",
   );
@@ -32,7 +33,7 @@ export function getEventActionPolicy(
           : undefined,
     };
   const availability = getEventAvailability(event, now);
-  if (availability === "closed" || availability === "ended")
+  if (availability === "closed" || availability === "ended" || availability === "cancelled")
     return { kind: "apply", disabledReason: "申込受付は終了しました" };
   if (availability === "upcoming")
     return { kind: "apply", disabledReason: "申込受付開始前です" };

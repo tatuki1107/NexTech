@@ -37,7 +37,7 @@ function scenario(title:string,run:(observations:Record<string,unknown>)=>Promis
     catch(error){Object.assign(row,{status:"FAIL",error:error instanceof Error?error.message:String(error)});throw error;}
   });
 }
-describe.skipIf(process.env.RUN_DB_TESTS!=="1"||process.env.RUN_REVIEW_TESTS!=="1")("unexpected-behavior investigation",()=>{
+describe.skipIf(process.env.RUN_DB_TESTS!=="1")("unexpected-behavior investigation",()=>{
   beforeAll(async()=>{
     const [first]=await sqlClient`INSERT INTO users(email,password_hash,display_name) VALUES(${"owner-"+prefix+"@example.test"},'unused','Review owner') RETURNING id`;
     const [second]=await sqlClient`INSERT INTO users(email,password_hash,display_name,full_name,profile_text) VALUES(${"participant-"+prefix+"@example.test"},'unused','Review participant','Review name','Private text') RETURNING id`;
@@ -50,8 +50,10 @@ describe.skipIf(process.env.RUN_DB_TESTS!=="1"||process.env.RUN_REVIEW_TESTS!=="
   afterAll(()=>console.log("REVIEW_OBSERVATIONS="+JSON.stringify(results)));
 
   scenario("開催後に受付開始する不正な日程を公開しない",async observations=>{
-    const target=await create({applicationStartAt:"2099-02-02T00:00:00Z",applicationDeadline:null});
-    const response=await call(`/events/${target.id}/status`,"PATCH",{status:"published"},ownerToken);
+    const response=await call(`/organizers/${org}/events`,"POST",{
+      title:"Invalid opening",startAt:"2099-02-01T00:00:00Z",endAt:"2099-02-01T01:00:00Z",
+      applicationStartAt:"2099-02-02T00:00:00Z",applicationDeadline:null,
+    },ownerToken);
     observations.publishStatus=response.status;
     observations.opening="2099-02-02";observations.start="2099-02-01";
     expect(response.status).toBe(422);
@@ -133,4 +135,55 @@ describe.skipIf(process.env.RUN_DB_TESTS!=="1"||process.env.RUN_REVIEW_TESTS!=="
     const result=await call(`/events/${target.id}/registrations`,"POST",{},participantToken);
     observations.status=result.status;expect(result.status).toBe(410);
   });
+  scenario("受付開始と開催開始が同時の場合も申込不能な日程を拒否",async observations=>{
+    const result=await call(`/organizers/${org}/events`,"POST",{title:"No opening window",startAt:"2099-02-01T00:00:00Z",endAt:"2099-02-01T01:00:00Z",applicationStartAt:"2099-02-01T00:00:00Z"},ownerToken);
+    observations.status=result.status;expect(result.status).toBe(422);
+  });
+  scenario("開催中の保存イベントを開催済みへ移さない",async observations=>{
+    const target=await create();await publish(target.id);
+    await call(`/me/saved-events/${target.id}`,"PUT",undefined,participantToken);
+    const now=Date.now();
+    await sqlClient`UPDATE events SET start_at=${new Date(now-3600000)},end_at=${new Date(now+3600000)} WHERE id=${target.id}`;
+    const past=await call("/me/saved-events?view=past","GET",undefined,participantToken);
+    const upcoming=await call("/me/saved-events?view=upcoming","GET",undefined,participantToken);
+    observations.inPast=past.body.data.some((row:{id:string})=>row.id===target.id);
+    expect(observations.inPast).toBe(false);
+    expect(upcoming.body.data.some((row:{id:string})=>row.id===target.id)).toBe(true);
+  });
+  scenario("表示名は新規登録でも空白を拒否して通常名を正規化",async observations=>{
+    const blank=await call("/auth/signup","POST",{email:`blank-${prefix}@example.test`,password:"synthetic-review-password",displayName:"  "});
+    expect(blank.status).toBe(400);
+    const updated=await call("/me","PATCH",{displayName:"  Normal Name  "},participantToken);
+    observations.normalized=updated.body.data.displayName;expect(updated.body.data.displayName).toBe("Normal Name");
+  });
+  scenario("同じ通報の再送を数えず異なる13件目を制限",async observations=>{
+    const target=await create();await publish(target.id);
+    const ids=Array.from({length:13},()=>crypto.randomUUID());
+    for(const requestId of ids.slice(0,12)){
+      expect((await call(`/events/${target.id}/reports`,"POST",{requestId,reason:"other"},participantToken)).status).toBe(201);
+    }
+    const over=await call(`/events/${target.id}/reports`,"POST",{requestId:ids[12],reason:"other"},participantToken);
+    observations.thirteenthStatus=over.status;expect(over.status).toBe(429);
+    expect((await call(`/events/${target.id}/reports`,"POST",{requestId:ids[0],reason:"other"},participantToken)).status).toBe(201);
+    const [stored]=await sqlClient`SELECT count(*)::int AS count FROM event_reports WHERE event_id=${target.id}`;
+    expect(stored.count).toBe(12);
+  });
+  scenario("変更した公開済みイベントの不正な受付開始を拒否して元の日程を維持",async observations=>{
+    const target=await create();await publish(target.id);
+    const [before]=await sqlClient`SELECT version,application_start_at FROM events WHERE id=${target.id}`;
+    const changed=await call(`/events/${target.id}`,"PATCH",{expectedVersion:before.version,applicationStartAt:"2099-02-02T00:00:00Z"},ownerToken);
+    observations.status=changed.status;expect(changed.status).toBe(422);
+    const [after]=await sqlClient`SELECT version,application_start_at FROM events WHERE id=${target.id}`;
+    expect(after).toEqual(before);
+  });
+
+  scenario("参加履歴も公開一覧と同じ主催者表示名を返す",async observations=>{
+    const target=await create();await publish(target.id);
+    expect((await call(`/events/${target.id}/registrations`,"POST",{},participantToken)).status).toBe(201);
+    const history=await call("/me/registrations","GET",undefined,participantToken);
+    const row=history.body.data.find((item:{eventId:string})=>item.eventId===target.id);
+    observations.organizerName=row.event.organizer.name;
+    expect(row.event.organizer.name).toBe(displayName);
+  });
+
 });

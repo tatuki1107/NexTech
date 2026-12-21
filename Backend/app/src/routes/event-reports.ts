@@ -45,10 +45,14 @@ export const eventReportRoutes = new Elysia()
       const [event] = await tx`SELECT e.id FROM events e JOIN organizers o ON o.id=e.organizer_id
         WHERE e.id=${eventId} AND e.status='published' AND e.visibility='public' AND o.status='active'`;
       if (!event) throw notFound("通報の対象となるイベントが見つかりません。");
-      assertRateLimit("event-report:" + user.id, 12, 3_600_000);
       const [inserted] = await tx`INSERT INTO event_reports(id,event_id,reporter_id,reason,details)
         VALUES (${requestId},${eventId},${user.id},${reason},${details}) ON CONFLICT (id) DO NOTHING RETURNING id,receipt_sequence,created_at`;
-      if (inserted) return inserted;
+      if (inserted) {
+        // Only newly inserted reports consume the allowance. Concurrent retries wait
+        // on the unique ID and then return the receipt without counting again.
+        assertRateLimit("event-report:" + user.id, 12, 3_600_000);
+        return inserted;
+      }
       const [match] = await tx`SELECT id,receipt_sequence,created_at FROM event_reports WHERE id=${requestId} AND reporter_id=${user.id}
         AND event_id=${eventId} AND reason=${reason} AND details=${details}`;
       if (!match) throw new ApiError(409, "CONFLICT", "送信内容を確認してやり直してください。");

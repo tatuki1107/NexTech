@@ -397,7 +397,7 @@ export const organizerOperationsRoutes = new Elysia({
       const result = await sqlClient.begin(async (tx) => {
         // Match cancellation/moderation lock order: event first, then registration.
         const [event] =
-          await tx`SELECT status,organizer_id FROM events WHERE id=${params.eventId} FOR UPDATE`;
+          await tx`SELECT status,organizer_id,end_at FROM events WHERE id=${params.eventId} FOR UPDATE`;
         if (!event) throw notFound("イベントが見つかりません");
         if (event.status !== "published")
           throw new ApiError(
@@ -415,6 +415,9 @@ export const organizerOperationsRoutes = new Elysia({
             "BUSINESS_RULE_ERROR",
             "停止中の主催者のイベントは受付できません",
           );
+        }
+        if (event.end_at && new Date(String(event.end_at)).getTime() <= Date.now()) {
+          throw new ApiError(422, "BUSINESS_RULE_ERROR", "開催終了後は受付できません");
         }
         const [registration] =
           await tx`SELECT * FROM registrations WHERE id=${params.registrationId} AND event_id=${params.eventId} FOR UPDATE`;

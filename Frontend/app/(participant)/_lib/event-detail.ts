@@ -1,4 +1,5 @@
 export type EventDetailData = {
+  status?: string;
   id: string;
   title: string;
   hasImage?: boolean;

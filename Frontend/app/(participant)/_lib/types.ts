@@ -7,6 +7,7 @@ export type User = {
 };
 export type NamedItem = { id: string; name: string; slug: string };
 export type ParticipantEvent = {
+  status?: string;
   id: string;
   title: string;
   hasImage?: boolean;

@@ -57,11 +57,11 @@ export const publicRoutes = new Elysia()
         throw new ApiError(400, "VALIDATION_ERROR", "検索期間が不正です");
       if (query.keyword)
         add(
-          "(e.title||' '||coalesce(e.summary,'')||' '||o.name) ILIKE ?",
+          "(e.title||' '||coalesce(e.summary,'')||' '||o.name||' '||coalesce(o.display_name,'')) ILIKE ?",
           `%${escapeLike(query.keyword)}%`,
         );
       if (query.organizerName)
-        add("o.name ILIKE ?", `%${escapeLike(query.organizerName)}%`);
+        add("(o.name||' '||coalesce(o.display_name,'')) ILIKE ?", `%${escapeLike(query.organizerName)}%`);
       if (query.startDate)
         add(
           "e.start_at >= (?::date::timestamp AT TIME ZONE 'Asia/Tokyo')",
