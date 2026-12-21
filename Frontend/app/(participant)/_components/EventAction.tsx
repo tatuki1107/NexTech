@@ -1,8 +1,9 @@
 "use client";
 import { useRef, useState } from "react";
 import { apiRequest, errorMessage } from "../_lib/api";
-import { formatEventDate, type EventDetailData } from "../_lib/event-detail";
+import { formatEventDate, formatEventVenue, type EventDetailData } from "../_lib/event-detail";
 import { useParticipant } from "./ParticipantProvider";
+import { EventMetadata } from "./EventMetadata";
 import { getEventActionPolicy } from "../_lib/event-action";
 export function EventAction({
   event,
@@ -29,8 +30,7 @@ export function EventAction({
     : waitlisted
       ? "キャンセル待ちに申し込みますか？"
       : "このイベントに参加を申し込みますか？";
-  const venue = [event.venueName, event.format === "online" || event.format === "hybrid" ? "オンライン" : null]
-    .filter(Boolean).join(" / ") || "未定";
+  const venue = formatEventVenue(event.venueName, event.format);
   const isFloatingApply = policy.kind === "apply" && !policy.disabledReason;
   async function submit() {
     if (busy || policy.disabledReason) return;
@@ -118,14 +118,14 @@ export function EventAction({
             if (busy) event.preventDefault();
           }}
         >
-          <h2 id="confirm-registration-title">{confirmationTitle}</h2>
+          <h2 id="confirm-registration-title">
+            {registered || waitlisted ? confirmationTitle : <>このイベントに<br />参加を申し込みますか？</>}
+          </h2>
           <div id="confirm-registration-description" className="registration-confirmation-details">
             <strong>{event.title}</strong>
-            <dl>
-              <dt>日時</dt><dd>{formatEventDate(event.effectiveStartAt ?? event.startAt, event.endAt)}</dd>
-              <dt>場所</dt><dd>{venue}</dd>
-              <dt>主催</dt><dd>{event.organizerName}</dd>
-            </dl>
+            <EventMetadata variant="confirmation"
+              date={formatEventDate(event.effectiveStartAt ?? event.startAt, event.endAt)}
+              venue={venue} organizer={event.organizerName} />
           </div>
           {confirmationError && <p role="alert">{confirmationError}</p>}
           <div className="modal-actions">
