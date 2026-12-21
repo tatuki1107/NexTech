@@ -2323,3 +2323,9 @@
   outline: 2px solid var(--color-fg-brand-primary);
   outline-offset: -2px;
 }
+
+.participant :global(.notification-participation) { padding: 0 12px 16px; }
+.participant :global(.notification-participation p) { font-size: 13px; line-height: 1.6; color: var(--muted); }
+.participant :global(.notification-entry) { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.participant :global(.notification-entry .notification-card) { width: 100%; border: 0; border-radius: 0; }
+.participant :global(.notification-participation .detail-button) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; }

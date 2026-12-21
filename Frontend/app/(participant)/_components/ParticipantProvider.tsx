@@ -112,6 +112,14 @@ export function ParticipantProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("nextech-session-expired", clear);
     };
   }, [applySession]);
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const refresh = () => { if (document.visibilityState === "visible") void reload(); };
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [userId, reload]);
   const toggleSaved = async (id: string) => {
     const saved = savedIds.includes(id);
     await apiRequest(`/me/saved-events/${id}`, {

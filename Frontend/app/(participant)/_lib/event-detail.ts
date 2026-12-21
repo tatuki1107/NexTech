@@ -18,6 +18,7 @@ export type EventDetailData = {
   seatsLeft: number;
   registrationStatus?: string | null;
   onlineUrl?: string | null;
+  onlineUrlAvailableAt?: string | null;
   participationConditions?: string | null;
   applicationStartAt?: string | null;
   waitlistEnabled?: boolean;

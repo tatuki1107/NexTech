@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { useScheduledRefresh } from "../_lib/use-scheduled-refresh";
 import { useApiData } from "../_lib/use-api-data";
 import type { ParticipantEvent, Registration } from "../_lib/types";
 import { EventDetail } from "./EventDetail";
@@ -61,6 +62,7 @@ export function EventDetailLoader({ id }: { id: string }) {
     session.user?.id ?? "guest",
     !session.loading,
   );
+  useScheduledRefresh([data?.data.onlineUrlAvailableAt, data?.data.endAt], reload);
   if (errorStatus === 404 && session.user)
     return <RegistrationDetail id={id} />;
   if (!data)

@@ -1,8 +1,8 @@
 import { sqlClient } from "../src/db";
-import { generateEventReminders } from "../src/services/notifications";
+import { generateEventNotifications } from "../src/services/notifications";
 
 try {
-  console.log(JSON.stringify({ generated: await generateEventReminders() }));
+  console.log(JSON.stringify(await generateEventNotifications()));
 } finally {
   await sqlClient.close();
 }

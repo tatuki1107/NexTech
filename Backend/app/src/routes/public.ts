@@ -138,12 +138,13 @@ export const publicRoutes = new Elysia()
   )
   .get(
     "/events/:eventId",
-    async ({ params, headers }) => ({
-      data: await getEventById(
+    async ({ params, headers, set }) => {
+      set.headers["cache-control"] = "private, no-store";
+      return { data: await getEventById(
         params.eventId,
         await getCurrentUser(headers.authorization, true),
-      ),
-    }),
+      ) };
+    },
     {
       params: t.Object({ eventId: t.String({ pattern: UUID_PATTERN }) }),
     },
