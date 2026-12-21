@@ -67,3 +67,9 @@ export const assertEventTimes = (
     );
   }
 };
+
+export function normalizeDisplayName(value: string): string {
+  const name = value.trim();
+  if (!name) throw new ApiError(400, "VALIDATION_ERROR", "表示名を入力してください");
+  return name;
+}

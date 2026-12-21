@@ -14,6 +14,7 @@ export function ParticipantEventCard({ event, now }: { event: RegistrationEvent;
       category={event.category?.name ?? "カテゴリ未設定"}
       organizer={event.organizer.name}
       availability={getEventAvailability(event, now)}
+      detailsUnavailable={Boolean(event.status && event.status !== "published" && !event.registrationStatus)}
       seatsLeft={event.capacity === null ? undefined : Math.max(0, event.capacity - event.confirmedCount)}
     />
   );

@@ -24,9 +24,9 @@ export const meLibraryRoutes = new Elysia({ prefix: "/me" })
       const values = [user.id, user.roles.includes("admin")];
       const view =
         query.view === "past"
-          ? "AND e.start_at < now()"
+          ? "AND (e.status='completed' OR e.end_at <= now())"
           : query.view === "upcoming"
-            ? "AND e.start_at >= now()"
+            ? "AND e.status<>'completed' AND e.end_at > now()"
             : "";
       const from = `FROM user_saved_events saved JOIN events e ON e.id=saved.event_id
       JOIN categories c ON c.id=e.category_id JOIN organizers o ON o.id=e.organizer_id

@@ -2,7 +2,7 @@ import { Elysia, t } from "elysia";
 import { sqlClient } from "../db";
 import { getCurrentUser, toPublicUser } from "../lib/auth";
 import { notFound } from "../lib/errors";
-import { pagination, UUID_PATTERN } from "../lib/validation";
+import { pagination, UUID_PATTERN, normalizeDisplayName } from "../lib/validation";
 import { queryPage } from "../db/pagination";
 import { WAITLIST_RANK_SQL } from "../services/registrations";
 import { REGISTRATION_START_SQL } from "../services/registration-schedule";
@@ -15,8 +15,9 @@ export const meRoutes = new Elysia({ prefix: "/me" })
     "",
     async ({ headers, body }) => {
       const user = (await getCurrentUser(headers.authorization))!;
+      const displayName = body.displayName === undefined ? undefined : normalizeDisplayName(body.displayName);
       const [updated] = await sqlClient`UPDATE users SET
-      display_name=COALESCE(${body.displayName ?? null},display_name),
+      display_name=COALESCE(${displayName ?? null},display_name),
       full_name=CASE WHEN ${body.fullName !== undefined} THEN ${body.fullName ?? null} ELSE full_name END,
       profile_text=CASE WHEN ${body.profileText !== undefined} THEN ${body.profileText ?? null} ELSE profile_text END,
       avatar_url=CASE WHEN ${body.avatarUrl !== undefined} THEN ${body.avatarUrl ?? null} ELSE avatar_url END,
@@ -56,9 +57,9 @@ export const meRoutes = new Elysia({ prefix: "/me" })
       r.cancelled_at AS "cancelledAt",r.checked_in_at AS "checkedInAt",
       schedule.start_at AS "effectiveStartAt",
       jsonb_build_object('id',e.id,'title',e.title,'summary',e.summary,'format',e.format,'venueName',e.venue_name,
-        'startAt',e.start_at,'endAt',e.end_at,'capacity',e.capacity,
+        'startAt',e.start_at,'endAt',e.end_at,'capacity',e.capacity,'status',e.status,
         'category',CASE WHEN c.id IS NULL THEN NULL ELSE jsonb_build_object('id',c.id,'name',c.name,'slug',c.slug) END,
-        'organizer',jsonb_build_object('id',o.id,'name',o.name,'slug',o.slug,'description',o.description,
+        'organizer',jsonb_build_object('id',o.id,'name',COALESCE(o.display_name,o.name),'slug',o.slug,'description',o.description,
           'websiteUrl',o.website_url,'contactEmail',o.contact_email,'status',o.status),
         'tags',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',t.id,'name',t.name,'slug',t.slug) ORDER BY t.name)
           FROM event_tags et JOIN tags t ON t.id=et.tag_id WHERE et.event_id=e.id),'[]'::jsonb),

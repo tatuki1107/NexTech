@@ -6,7 +6,10 @@ import RefreshOutlined from "@mui/icons-material/RefreshOutlined";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import { useRef, useState } from "react";
 
+
 import { ApiState, PageTitle } from "../../_components/ApiState";
+
+import { useEventClock } from "@/app/(participant)/_lib/use-event-clock";
 import { useOrganizer } from "../../_components/OrganizerProvider";
 import SelectField from "../../_components/SelectField";
 import {
@@ -21,6 +24,7 @@ import {
 } from "../../_lib/api";
 import { useResource } from "../../_lib/use-resource";
 import SummaryCard from "./SummaryCard";
+
 import BackLink from "../../_components/BackLink";
 
 const SORT_OPTIONS = [
@@ -51,6 +55,16 @@ const CELL = "px-6 py-4";
 
 export default function RegistrationsScreen({ eventId }: { eventId: string }) {
   const { organization } = useOrganizer();
+import ConfirmDialog from "../../event-management/_components/ConfirmDialog";
+export default function RegistrationsScreen({
+  eventId,
+  acceptance = false,
+}: {
+  eventId: string;
+  acceptance?: boolean;
+}) {
+  const { organization, canEditEvents } = useOrganizer();
+  const now = useEventClock();
   const event = useResource<ManagedEvent>(
     managedEventPath(organization.id, eventId),
   );
@@ -125,6 +139,9 @@ export default function RegistrationsScreen({ eventId }: { eventId: string }) {
     );
 
   const all = registrations.data;
+
+  const eventStatus = event.data.status;
+  const registrationOpen = !event.data.endAt || Date.parse(event.data.endAt) > now;
   const rows = filterRows(all);
   const applied = all.filter((row) =>
     OCCUPYING_STATUSES.includes(row.status),
@@ -273,6 +290,57 @@ export default function RegistrationsScreen({ eventId }: { eventId: string }) {
                 <th scope="col" className={CELL}>
                   状態
                 </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} className="border-t border-ol-neutral-primary">
+                <td className="p-4">
+                  {row.user.displayName}
+                  <p className="text-xs">{row.user.email}</p>
+                </td>
+                <td className="p-4 break-all">{row.id}</td>
+                <td className="p-4">{formatDate(row.appliedAt)}</td>
+                <td className="p-4">
+                  {registrationLabels[row.status]}
+                  {row.status === "waitlisted" &&
+                    `（${row.waitlistPosition}番）`}
+                </td>
+                <td className="p-4">
+                  {acceptance ? (
+                    canEditEvents && row.status === "confirmed" &&
+                    eventStatus === "published" && registrationOpen ? (
+                      <button
+                        className={CONTROL}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void checkIn(row.id)}
+                      >
+                        受付する：{row.user.displayName}
+                      </button>
+                    ) : canEditEvents && row.status === "checked_in" &&
+                      eventStatus === "published" ? (
+                      <button
+                        className={CONTROL}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setUndo(row.id)}
+                      >
+                        受付を取り消す：{row.user.displayName}
+                      </button>
+                    ) : (
+                      "—"
+                    )
+                  ) : (
+                    <details>
+                      <summary className="cursor-pointer">詳細</summary>
+                      <p>氏名：{row.user.fullName ?? "未登録"}</p>
+                      {row.user.profileText && <p className="whitespace-pre-wrap">プロフィール：{row.user.profileText}</p>}
+                      <p>受付日時：{formatDate(row.checkedInAt)}</p>
+                    </details>
+                  )}
+                </td>
               </tr>
             </thead>
             <tbody>
