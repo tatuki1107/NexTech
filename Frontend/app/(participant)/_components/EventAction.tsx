@@ -4,21 +4,21 @@ import { apiRequest, errorMessage } from "../_lib/api";
 import { formatEventDate, formatEventVenue, type EventDetailData } from "../_lib/event-detail";
 import { useParticipant } from "./ParticipantProvider";
 import { EventMetadata } from "./EventMetadata";
+import type { RegistrationResult } from "../_lib/registration-result";
 import { getEventActionPolicy } from "../_lib/event-action";
 export function EventAction({
   event,
   now,
   onChanged,
-  notice,
 }: {
   event: EventDetailData;
   now: number;
-  onChanged: (message: string) => void;
-  notice?: string;
+  onChanged: (result: RegistrationResult) => void;
 }) {
   const session = useParticipant();
   const [busy, setBusy] = useState(false);
   const confirmation = useRef<HTMLDialogElement>(null);
+  const submitting = useRef(false);
   const [confirmationError, setConfirmationError] = useState("");
   const [message, setMessage] = useState("");
   const policy = getEventActionPolicy(event, now);
@@ -33,19 +33,20 @@ export function EventAction({
   const venue = formatEventVenue(event.venueName, event.format);
   const isFloatingApply = policy.kind === "apply" && !policy.disabledReason;
   async function submit() {
-    if (busy || policy.disabledReason) return;
+    if (submitting.current || busy || policy.disabledReason) return;
     if (!session.user) {
       window.location.assign(
         `/login?returnTo=${encodeURIComponent("/events/" + event.id)}`,
       );
       return;
     }
+    submitting.current = true;
     setBusy(true);
     setMessage("");
     setConfirmationError("");
     try {
       const result = await apiRequest<{
-        data: { status: string; waitlistPosition: number | null };
+        data: { status: "confirmed" | "waitlisted" | "cancelled"; waitlistPosition: number | null };
       }>(
         `/events/${event.id}/${registered ? "registration" : "registrations"}`,
         {
@@ -54,17 +55,17 @@ export function EventAction({
         },
       );
       confirmation.current?.close();
-      const success = registered
-          ? "申込をキャンセルしました。"
-          : result.data.status === "waitlisted"
-            ? `キャンセル待ちで受け付けました（現在${result.data.waitlistPosition}番目）。`
-            : "参加申込が確定しました。";
-      onChanged(success);
+      onChanged({
+        status: registered ? "cancelled" : result.data.status,
+        waitlistPosition: result.data.waitlistPosition,
+        eventTitle: event.title,
+      });
       await session.reload();
     } catch (error) {
       if (confirmation.current?.open) setConfirmationError(errorMessage(error));
       else setMessage(errorMessage(error));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -148,7 +149,7 @@ export function EventAction({
           </div>
         </dialog>
       )}
-      {message ? <p role="alert">{message}</p> : notice && <p role="status">{notice}</p>}
+      {message && <p role="alert">{message}</p>}
     </div>
   );
 }

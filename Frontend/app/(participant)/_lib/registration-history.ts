@@ -16,3 +16,9 @@ export function mergeRegistrationHistory(
     (first, second) => startTime(second) - startTime(first) || first.id.localeCompare(second.id),
   );
 }
+
+
+export type RegistrationView = "upcoming" | "waitlisted" | "past";
+export function parseRegistrationView(value: string | string[] | undefined): RegistrationView {
+  return value === "waitlisted" || value === "past" ? value : "upcoming";
+}

@@ -2282,24 +2282,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.participant :global(.event-tools) {
-  display: grid;
-  gap: 10px;
-  margin-top: 24px;
-}
-.participant :global(.event-tools .application-status) {
-  margin-top: 0;
-}
-.participant :global(.event-tools .bookmark-button) {
-  position: static;
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  min-height: 44px;
-  border: 1px solid var(--color-ol-neutral-primary);
-  border-radius: 8px;
-  color: var(--color-fg-brand-primary);
-}
 .participant :global(.event-action:has(.event-apply-dock)) {
   padding-bottom: 72px;
 }
@@ -2329,3 +2311,39 @@
 .participant :global(.notification-entry) { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
 .participant :global(.notification-entry .notification-card) { width: 100%; border: 0; border-radius: 0; }
 .participant :global(.notification-participation .detail-button) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; }
+
+/* The detail save action belongs beside Back and stays reachable while reading. */
+.participant :global(.user-app:has(.header-action)) { overflow: clip; }
+.participant :global([data-feedback-layout] .user-header:has(.header-action)) { position: sticky; top: 0; }
+.participant :global(.header-action) { position: relative; display: grid; place-items: center; width: 44px; height: 44px; flex: none; }
+.participant :global(.header-action .bookmark-button) {
+  position: static;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-fg-neutral-primary);
+}
+.participant :global(.header-action .bookmark-button.is-bookmarked) { color: var(--color-fg-brand-primary); }
+.participant :global(.header-action .bookmark-button svg) { width: 24px; height: 24px; }
+.participant :global(.header-action [role="alert"]) {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  width: min(280px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--color-ol-neutral-primary);
+  border-radius: 8px;
+  background: white;
+  color: var(--color-fg-warning-primary);
+  box-shadow: 0 4px 16px rgb(18 31 66 / 12%);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.participant :global(#event-detail-title) { scroll-margin-top: 64px; }
