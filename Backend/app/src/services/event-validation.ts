@@ -12,7 +12,8 @@ export function validateEventContent(event: Record<string, unknown>): void {
   if (
     (start && end && timestamp(start) >= timestamp(end)) ||
     (start && deadline && timestamp(deadline) > timestamp(start)) ||
-    (opening && deadline && timestamp(opening) > timestamp(deadline))
+    (opening && deadline && timestamp(opening) > timestamp(deadline)) ||
+    (opening && start && timestamp(opening) >= timestamp(start))
   ) {
     throw new ApiError(
       422,

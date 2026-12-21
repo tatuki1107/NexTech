@@ -14,6 +14,7 @@ import {
 } from "../lib/auth";
 import { ApiError } from "../lib/errors";
 import { assertRateLimit } from "../lib/rate-limit";
+import { normalizeDisplayName } from "../lib/validation";
 
 const cookieOptions = {
   httpOnly: true,
@@ -30,6 +31,7 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
       assertAllowedOrigin(headers.origin);
       assertRateLimit(`signup:${ipAddress ?? "unknown"}`, 10, 60_000);
       const email = body.email.trim().toLowerCase();
+      const displayName = normalizeDisplayName(body.displayName);
       const duplicate =
         await sqlClient`SELECT 1 FROM users WHERE lower(email)=${email}`;
       if (duplicate.length)
@@ -42,7 +44,7 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
       const user = await sqlClient.begin(async (tx) => {
         const [created] =
           await tx`INSERT INTO users (email,password_hash,display_name,full_name)
-        VALUES (${email},${passwordHash},${body.displayName},${body.fullName ?? null})
+        VALUES (${email},${passwordHash},${displayName},${body.fullName ?? null})
         RETURNING id,email,display_name AS "displayName",full_name AS "fullName",profile_text AS "profileText",
           avatar_url AS "avatarUrl",status`;
         await tx`INSERT INTO user_roles (user_id,role_code) VALUES (${created.id},'participant')`;

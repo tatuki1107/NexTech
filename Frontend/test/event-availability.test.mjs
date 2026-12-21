@@ -40,3 +40,15 @@ test("the deadline date remains visible without a zero-days countdown after it e
   assert.equal(formatDeadline(event.applicationDeadline, deadline).remaining, "（残り1日）");
   assert.equal(formatDeadline(null, deadline).remaining, "");
 });
+
+
+test("explicit event states override future schedule labels", () => {
+  assert.equal(getEventAvailability({ ...event, status: "cancelled" }, deadline), "cancelled");
+  assert.equal(getEventAvailability({ ...event, status: "completed" }, deadline), "ended");
+  assert.equal(getEventAvailability({ ...event, status: "draft" }, deadline), "closed");
+});
+
+test("completed history cannot offer cancellation before the scheduled start", () => {
+  assert.equal(getEventActionPolicy({ ...event, status: "completed", registrationStatus: "confirmed", isArchived: true }, deadline).kind, "history");
+  assert.equal(getEventActionPolicy({ ...event, status: "cancelled", registrationStatus: "confirmed", isArchived: true }, deadline).kind, "cancel");
+});

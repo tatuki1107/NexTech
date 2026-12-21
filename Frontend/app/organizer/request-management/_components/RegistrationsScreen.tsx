@@ -2,6 +2,7 @@
 import Link from "next/link";
 import GroupOutlined from "@mui/icons-material/GroupOutlined";
 import { useRef, useState } from "react";
+import { useEventClock } from "@/app/(participant)/_lib/use-event-clock";
 import { useOrganizer } from "../../_components/OrganizerProvider";
 import { ApiState, PageTitle, CONTROL } from "../../_components/ApiState";
 import { useResource } from "../../_lib/use-resource";
@@ -26,6 +27,7 @@ export default function RegistrationsScreen({
   acceptance?: boolean;
 }) {
   const { organization, canEditEvents } = useOrganizer();
+  const now = useEventClock();
   const event = useResource<ManagedEvent>(
     managedEventPath(organization.id, eventId),
   );
@@ -107,6 +109,7 @@ export default function RegistrationsScreen({
     );
   const all = registrations.data;
   const eventStatus = event.data.status;
+  const registrationOpen = !event.data.endAt || Date.parse(event.data.endAt) > now;
   const rows = filterRows(all);
   const confirmed = all.filter((row) =>
     ["pending", "confirmed", "checked_in", "no_show"].includes(row.status),
@@ -250,7 +253,7 @@ export default function RegistrationsScreen({
                 <td className="p-4">
                   {acceptance ? (
                     canEditEvents && row.status === "confirmed" &&
-                    eventStatus === "published" ? (
+                    eventStatus === "published" && registrationOpen ? (
                       <button
                         className={CONTROL}
                         type="button"

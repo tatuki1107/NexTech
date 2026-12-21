@@ -18,6 +18,7 @@ export function EventCard({
   availability,
   seatsLeft,
   organizer,
+  detailsUnavailable = false,
 }: {
   eventId: string;
   hasImage?: boolean;
@@ -29,6 +30,7 @@ export function EventCard({
   availability: EventAvailability;
   seatsLeft?: number;
   organizer: string;
+  detailsUnavailable?: boolean;
 }) {
   const formatLabel = getEventFormatLabel(format);
   return (
@@ -60,9 +62,13 @@ export function EventCard({
         </p>
       </div>
       <footer className="event-card-footer">
-        <Link className="detail-button" href={`/events/${eventId}`}>
-          詳細を見る
-        </Link>
+        {detailsUnavailable ? (
+          <span className="detail-button">公開は終了しました</span>
+        ) : (
+          <Link className="detail-button" href={`/events/${eventId}`}>
+            詳細を見る
+          </Link>
+        )}
         <BookmarkButton eventId={eventId} title={title} />
       </footer>
     </article>

@@ -5,6 +5,7 @@ type EventSchedule = {
   applicationStartAt?: string | null;
   applicationDeadline?: string | null;
   isArchived?: boolean;
+  status?: string;
 };
 
 export const eventAvailabilityLabels = {
@@ -12,11 +13,15 @@ export const eventAvailabilityLabels = {
   upcoming: "受付開始前",
   closed: "受付終了",
   ended: "開催済み",
+  cancelled: "中止",
 };
 
 export type EventAvailability = keyof typeof eventAvailabilityLabels;
 
 export function getEventAvailability(event: EventSchedule, now: number): EventAvailability {
+  if (event.status === "cancelled") return "cancelled";
+  if (event.status === "completed") return "ended";
+  if (event.status === "draft") return "closed";
   const startAt = event.effectiveStartAt === undefined ? event.startAt : event.effectiveStartAt;
   if (event.endAt && Date.parse(event.endAt) <= now) return "ended";
   if (
