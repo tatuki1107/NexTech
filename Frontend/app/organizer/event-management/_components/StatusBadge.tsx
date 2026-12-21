@@ -32,7 +32,9 @@ export default function StatusBadge({ status }: StatusBadgeProps) {
   const { label, className } = STATUS_STYLES[status];
 
   return (
-    <span className={`inline-block rounded-full px-4 py-1 ${className}`}>
+    <span
+      className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${className}`}
+    >
       {label}
     </span>
   );
