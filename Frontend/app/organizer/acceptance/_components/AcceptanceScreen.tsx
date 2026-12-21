@@ -5,6 +5,7 @@ import GroupOutlined from "@mui/icons-material/GroupOutlined";
 import RefreshOutlined from "@mui/icons-material/RefreshOutlined";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import { useRef, useState } from "react";
+import { useEventClock } from "@/app/(participant)/_lib/use-event-clock";
 
 import { ApiState, PageTitle } from "../../_components/ApiState";
 import { useOrganizer } from "../../_components/OrganizerProvider";
@@ -51,6 +52,7 @@ const ROW_BUTTON =
 
 export default function AcceptanceScreen({ eventId }: { eventId: string }) {
   const { organization, canEditEvents } = useOrganizer();
+  const now = useEventClock();
   const event = useResource<ManagedEvent>(
     managedEventPath(organization.id, eventId),
   );
@@ -102,6 +104,7 @@ export default function AcceptanceScreen({ eventId }: { eventId: string }) {
   // キャンセル待ち・キャンセルの人は会場で受付しないため、一覧に出さない
   const attendees = all.filter((row) => isOccupyingStatus(row.status));
   const canOperate = canEditEvents && event.data.status === "published";
+  const canCheckIn = canOperate && (!event.data.endAt || Date.parse(event.data.endAt) > now);
   const search = keyword.trim().toLocaleLowerCase();
   // 表示名の文字順で固定する(漢字は読み仮名がないため、厳密な五十音順にはならない)
   const rows = attendees
@@ -250,7 +253,7 @@ export default function AcceptanceScreen({ eventId }: { eventId: string }) {
                     {ACCEPTANCE_STATUS_LABELS[row.status]}
                   </td>
                   <td className={CELL}>
-                    {canOperate && row.status === "confirmed" ? (
+                    {canCheckIn && row.status === "confirmed" ? (
                       <button
                         type="button"
                         disabled={isBusy}
